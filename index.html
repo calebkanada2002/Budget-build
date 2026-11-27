@@ -4,8 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Budget Build: the party game where you can't afford everything.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💸</text></svg>">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Budget Build</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4d35">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget Build">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -158,7 +165,10 @@
   @keyframes floatup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-30px) scale(1.1)}100%{transform:translateY(-320px) scale(1);opacity:0}}
   body.big #app{zoom:1.18}
   /* ---- animations ---- */
-  .a-enter{animation:aenter .32s cubic-bezier(.2,.8,.2,1) .09s both}
+  /* Animate the screen's content, never #app itself: a transform on #app would trap the fixed bars and pop-ups inside it */
+  details.cat .cat{border:none;box-shadow:none;background:none;padding:10px 0 4px;margin:0;border-top:1px dashed var(--line);border-radius:0}
+  .a-enter > *{animation:aenter .32s cubic-bezier(.2,.8,.2,1) .09s backwards}
+  .a-enter > .bar, .a-enter > [style*="position:fixed"], .a-enter > .bar *{animation:none}
   .scrghost{position:fixed;z-index:5;pointer-events:none;background:var(--bg);box-shadow:0 0 0 40px var(--bg);animation:aleave .17s cubic-bezier(.4,0,1,1) forwards}
   body.big .scrghost{zoom:1.18}
   @keyframes aleave{to{opacity:0;transform:translateX(-36px) scale(.98)}}
@@ -1165,7 +1175,6 @@ function home(){
   ${deckPicker(state.deck, true, false, DECKS.custom)}
   <h2>Game setup</h2>
   ${timerSlider(state.timer, "setSoloTimer")}
-  ${displayRow()}
   <div style="height:${state.request ? 150 : 100}px"></div>
   ${startBar()}
   `;
@@ -1390,7 +1399,7 @@ function resultSound(price, myst, good, left){ sfx(myst ? (good ? "great" : "bad
 function timerLabel(s){ s = +s; return s ? `${s} seconds per pick` : "Off"; }
 function timerSlider(val, onchange){
   return `<div class="cat"><b>⏱️ Pick timer</b>
-    <p class="muted" style="margin:4px 0 6px">Run out of time and you get stuck with the leftovers.</p>
+    <p class="muted" style="margin:4px 0 6px">Time runs out, you get leftovers.</p>
     <input type="range" min="0" max="60" step="5" value="${val||0}" style="width:100%" oninput="document.getElementById('tlab').textContent = timerLabel(this.value)" onchange="${onchange}(+this.value)">
     <p class="center" style="margin:4px 0 0;font-weight:900" id="tlab">${timerLabel(val||0)}</p></div>`;
 }
@@ -1509,7 +1518,7 @@ function awardsBox(){
       <div class="row" style="gap:6px">${btn("chaos","🌪️ Chaotic",ch)}${btn("worst","💸 Worst deal",wd)}</div></div>`;
   }).join("");
   return `<h2>🏅 Bonus awards</h2>
-    <p class="muted">Vote for the most chaotic build and the worst deal (you can't vote for yourself). The top vote-getters get +1 point when the next round starts.</p>${cards}`;
+    <p class="muted">Bonus +1 for 🌪️ most chaotic and 💸 worst deal. Not yourself.</p>${cards}`;
 }
 
 /* ---- TV mode ---- */
@@ -1682,11 +1691,10 @@ function editorScreen(){
 function editorBox(selected){
   const opts = Object.keys(DECKS).filter(k => k !== "custom").map(k => `<option value="${k}" ${selected===k?'selected':''}>${esc(DECKS[k].emoji)} ${esc(DECKS[k].name)}${isLocalPack(k) ? " ✏️" : ""}</option>`).join("");
   return `<div class="cat"><b>✏️ Your packs</b>
-    <p class="muted" style="margin:4px 0 8px">Write a new pack or change the options of any pack. Saved on this device. In online games your edits are shared with the room.</p>
-    <button class="btn" onclick="openEditor()">➕ Write a new pack</button>
-    <button class="btn ghost" style="margin-top:8px" onclick="openBrowse(document.getElementById('edpick').value)">👀 See all options in a pack</button>
-    <div class="row" style="margin-top:8px"><select id="edpick" class="inp" style="margin:0">${opts}</select>
-    <button class="btn ghost" style="flex:0 0 auto;width:auto" onclick="openEditor(document.getElementById('edpick').value)">Edit</button></div></div>`;
+    <div class="row" style="margin-top:8px"><select id="edpick" class="inp" style="margin:0;flex:1 1 auto;min-width:0">${opts}</select>
+    <button class="btn ghost" style="flex:0 0 auto;width:auto;padding:8px 12px" title="See all options" onclick="openBrowse(document.getElementById('edpick').value)">👀</button>
+    <button class="btn ghost" style="flex:0 0 auto;width:auto;padding:8px 12px" onclick="openEditor(document.getElementById('edpick').value)">Edit</button></div>
+    <button class="btn ghost" style="margin-top:8px" onclick="openEditor()">➕ Write a new pack</button></div>`;
 }
 
 
@@ -2025,6 +2033,7 @@ function hostSkipPlayer(id){
   onRoomChange();
 }
 function hostStartRound(){
+  state.deckOpen = false;
   let G = myPres.game; const me = myId();
   const ids = playersNow().map(p => p.peer);
   if(G.round && G.scoredRound === G.round && G.awardedRound !== G.round){
@@ -2265,7 +2274,6 @@ function pickTopic(i, forOnline){
 }
 function topicBox(forOnline){
   return `<div class="cat"><b>🎲 Random topic</b>
-    <p class="muted" style="margin:4px 0 8px">${SAMPLE ? "Get 3 random options. Topics are built by Claude, and the 🌀 Chaos Mix works without Claude." : "Get 3 random options, including a 🌀 Chaos Mix of stops from different packs."}</p>
     ${topicPicks.length ? `<div class="pgrid" style="grid-template-columns:1fr;gap:6px">${topicPicks.map((t,i)=>`<button class="opt" ${genBusy?'disabled':''} onclick="pickTopic(${i},${forOnline})"><span class="p">${i+1}</span>${esc(t.label)}${t.type==="topic"?' <small class="muted">✨</small>':''}</button>`).join("")}</div>` : ""}
     <button class="btn ghost" style="margin-top:8px" ${genBusy?'disabled':''} onclick="rollTopics()">${topicPicks.length ? "🎲 Give me 3 new ones" : "🎲 Roll 3 topics"}</button>
     ${!SAMPLE && genMsg ? `<p class="muted" style="margin:8px 0 0">${esc(genMsg)}</p>` : ""}</div>`;
@@ -2273,7 +2281,7 @@ function topicBox(forOnline){
 function customBox(forOnline){
   if(!SAMPLE) return topicBox(forOnline);
   return `<div class="cat"><b>✨ Make your own deck</b>
-    <p class="muted" style="margin:4px 0 8px">Type any theme and Claude writes the categories and all 10 price tiers.</p>
+<div style="height:8px"></div>
     ${aiPasswordBox()}
     <input id="th" class="inp" placeholder="e.g. road trip, dream job, school day" maxlength="40">
     <button class="btn" ${genBusy?'disabled':''} onclick="makeDeck(${forOnline})">${genBusy?'Writing…':'Generate deck'}</button>
@@ -2317,14 +2325,13 @@ function menu(){
   const onlineBox = !roomReady ? `<p class="muted center">Checking online play…</p>`
     : !ROOM ? `<p class="muted">Online play isn't set up yet. The site owner needs to add the Supabase keys to config.js (see the README). You can still play on one phone below.</p>`
     : `${INVITE ? `<div class="request" style="margin-top:0"><small>You're invited!</small><b>Room ${INVITE.toUpperCase()}</b></div><p class="muted center" style="margin-top:-4px">Type your name, pick an emoji and tap Join.</p>` : ""}
-       <input id="nm" class="inp" placeholder="Your name" maxlength="20" value="${nm}">
-       ${emojiRow()}
+       <div class="row" style="gap:8px"><button class="btn ghost" title="Pick your emoji" style="flex:0 0 auto;width:52px;padding:0;font-size:24px;height:50px;margin:0" onclick="state.emojiOpen=!state.emojiOpen;render(true)">${SET.emoji || "🙂"}</button><input id="nm" class="inp" placeholder="Your name" maxlength="20" value="${nm}" style="margin:0;flex:1 1 auto;min-width:0"></div>
+       <div style="height:10px"></div>${emojiRow()}
        ${INVITE ? `<button class="btn alt" onclick="joinGame()">🙌 Join room ${INVITE.toUpperCase()}</button>` : ""}
        <button class="btn ${INVITE ? 'ghost' : 'alt'}" ${INVITE ? 'style="margin-top:10px"' : ''} onclick="hostGame()">🎤 Host a game</button>
        ${!INVITE && lastRoom() ? `<button class="btn ghost" style="margin-top:10px" onclick="document.getElementById('cd').value='${lastRoom().code}';joinGame()">↩️ Rejoin room ${lastRoom().code.toUpperCase()}</button>` : ""}
        <div class="row" style="margin-top:10px"><input id="cd" class="inp" placeholder="Code" maxlength="4" value="${INVITE}" style="text-transform:uppercase;margin:0"><button class="btn" onclick="joinGame()">Join</button></div>
-       <button class="btn ghost" style="margin-top:10px" onclick="joinAsTV()">📺 Join as the TV screen</button>
-       <p class="muted" style="margin:6px 0 0;font-size:13px">Open this page on a laptop or smart TV, type the room code, and tap this to show the draft and reveals big for everyone.</p>
+       <p class="center" style="margin:12px 0 0"><a href="#" style="color:var(--muted);font-size:14px;font-weight:700" onclick="event.preventDefault();joinAsTV()">📺 Use this screen as the TV</a></p>
        ${roomErr ? `<p class="warn" style="margin-top:8px">${esc(roomErr)}</p>` : ""}`;
   return `
   <h1 class="logo">Budget Build</h1>
@@ -2333,11 +2340,9 @@ function menu(){
   <div class="cat">${onlineBox}</div>
   <h2>🤝 One phone</h2>
   <button class="btn alt" onclick="ppOpen()">📱 Pass and play</button>
-  <p class="muted" style="margin:6px 0 10px;font-size:13px">One phone passed around the table. Everyone builds in secret, then the judge picks.</p>
+<div style="height:10px"></div>
   <button class="btn ghost" onclick="state.pp=null;state.screen='home';render()">Just me: build on this phone</button>
-  <h2>⚙️ Display</h2>${displayRow()}
-  <details class="cat" style="margin-top:12px"><summary>🎧 Hear the sounds</summary>
-    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${[["pick","Pick"],["spin","Mystery"],["flip","Flip"],["great","Great"],["good","Good"],["bad","Bad"],["turn","Your turn"],["win","Winner"],["timeup","Time's up"],["pop","Reaction"]].map(([k,l]) => `<button class="opt" style="width:auto;margin:0;font-size:14px" onclick="ac();sfx('${k}')">${l}</button>`).join("")}</div></details>`;
+  <div style="margin-top:22px">${displayRow()}</div>`;
 }
 
 function online(){
@@ -2351,7 +2356,7 @@ function online(){
     <div style="display:flex;gap:6px"><button class="btn ghost" style="width:auto;padding:6px 10px;font-size:13px" onclick="state.showInvite=true;render(true)">📲 Invite</button>${soundBtn()}<button class="btn ghost" style="width:auto;padding:6px 12px;font-size:13px;${leaveArmed?'background:var(--bad);color:#fff;border-color:var(--bad)':''}" onclick="leaveRoom()">${leaveLabel}</button></div></div>` + _connTop();
   if(!g) return head + `<div class="cat center"><b>Waiting for the host…</b><p class="muted">If the host left, tap Leave and host a new game.</p></div>`;
   const scoreList = people.map(p => `<div class="rv"><div class="n">${esc(nameOf(p.peer))}${p.sameTab?' (you)':''}${p.peer===g.judge&&g.round?' · 🎤 judge':''}${p.presence.game && !p.presence.game.handoff?' · 👑 host':''}${!isLive(p.peer)?' · 📵':''}</div>
-    <div style="display:flex;gap:6px;align-items:center">${iAmHost() && !p.sameTab ? `<button class="btn ghost" style="width:auto;padding:3px 8px;font-size:12px" onclick="hostHandoff('${p.peer}')" title="Make host">👑 Make host</button>` : ""}<span class="p">${scoreBump(p.peer, g.scores[p.peer]||0, `<span>${g.scores[p.peer]||0}</span>`)} / ${g.target||5}</span></div></div>`).join("");
+    <div style="display:flex;gap:6px;align-items:center">${g.round ? `<span class="p">${scoreBump(p.peer, g.scores[p.peer]||0, `<span>${g.scores[p.peer]||0}</span>`)} / ${g.target||5}</span>` : ""}</div></div>`).join("");
 
   // Lobby / between rounds
   const t = turnInfo();
@@ -2364,15 +2369,14 @@ function online(){
     const la = g.lastAwards && (g.lastAwards.chaos.length || g.lastAwards.worst.length) ? `<p class="muted center">Round ${g.lastAwards.round} bonus: ${g.lastAwards.chaos.map(id=>"🌪️ "+esc(nameOf(id))).concat(g.lastAwards.worst.map(id=>"💸 "+esc(nameOf(id)))).join(" · ")} (+1 each)</p>` : "";
     const tvs = peersNow().filter(p => p.presence.tv).length;
     return head + winBanner + (g.round && g.awardedRound !== g.round ? awardsBox() : "") + la + `
-      <h2>Players</h2><div class="reveal">${scoreList}</div>${tvs ? `<p class="muted center">📺 TV screen connected</p>` : ""}
-      <p class="muted center">Budget next round: <b>$${budgetFor(Math.max(1, Math.min(10, people.length - 1)))}</b> (changes with how many are playing)</p>
-      ${historyBox(g)}${reactBar()}
-      ${deckVoteBox(g)}
-      <h2>Next deck</h2>${g.voteDecks ? `<p class="muted">Decided by the vote above.</p>` : iAmHost() ? deckPicker(g.src || g.deck, true, true, (g.src && g.src !== "custom") ? null : cdk) : `<div class="decks"><button class="deck on" disabled><span class="e">${esc(curD.emoji)}</span>${esc(curD.name)}</button></div>`}
-      ${iAmHost() ? modePicker(g) + timerSlider(g.timer, "hostSetTimer") + targetPicker(g) : `<p class="muted center">${isLiveAuc(g) ? "🎤 Live auction · " : isAuction(g) ? "🔨 Sealed bids · " : "🔁 Draft mode · "}${g.blind ? "🙈 Blind judging · " : ""}${g.timer ? `⏱️ ${g.timer}s per pick · ` : ""}🏁 First to ${g.target||5} points</p>`}
-      ${!g.round ? `<button class="btn ghost" style="margin-top:10px" onclick="state.showInvite=true;render(true)">📲 Invite friends with a QR code</button>` : ""}
-      ${iAmHost() ? `<div style="height:70px"></div><div class="bar"><div class="in"><div class="barline" style="margin-bottom:8px"><span>${esc(curD.emoji)} ${esc(curD.name)}</span><span class="muted">${people.length} players</span></div><button class="btn alt" onclick="ac();hostStartRound()">${g.round ? "Next round" : "Start game"}</button></div></div>
-        <p class="muted center">${g.round ? "The judge moves to the next player." : "You judge first. Share the code so friends can join."}</p>`
+      <h2>Players</h2><div class="reveal">${scoreList}</div>${tvs ? `<p class="muted center">📺 TV connected</p>` : ""}
+      ${g.round ? historyBox(g) : ""}
+      ${deckVoteBox(g, true)}
+      ${lobbyDeck(g, curD, cdk)}
+      ${iAmHost() ? settingsPanel(g, people) : `<p class="muted center">${settingsSummary(g)}</p>`}
+      ${iAmHost() && !g.round ? `<p class="muted center">Share the code so friends can join.</p>` : ""}
+      ${iAmHost() ? `<div style="height:80px"></div><div class="bar"><div class="in"><div class="barline" style="margin-bottom:8px"><span>${esc(curD.emoji)} ${esc(curD.name)}</span><span class="muted">${people.length} players · $${budgetFor(Math.max(1, Math.min(11, g.useJudge && people.length > 2 ? people.length - 1 : people.length)))}</span></div><button class="btn alt" onclick="ac();hostStartRound()">${g.round ? "Next round" : "Start game"}</button></div></div>
+`
         : `<p class="muted center" style="margin-top:14px">Waiting for the host to start…</p>`}
       ${roomErr ? `<p class="warn">${esc(roomErr)}</p>` : ""}`;
   }
@@ -2445,7 +2449,7 @@ function online(){
   const h2hVotes = isH2H(g) ? g.order.filter(id => { const p = presOf(id); return p && p.vote && p.vote.round === g.round; }).length : 0;
   if(isH2H(g)){
     const n = g.order.length;
-    const note2 = `<p class="muted center">${n === 2 ? "⚔️ Head to head: make your case, then you both vote. If you agree, that build gets the point. If you split, it's a tie." : "🗳️ Make your case, then everyone votes for the best build (not your own). Most votes wins; a tie shares the point."} ${h2hVotes ? `(${h2hVotes}/${n} voted)` : ""}</p>`;
+    const note2 = `<p class="muted center">${n === 2 ? "⚔️ Make your case, then both vote. Agree and it scores." : "🗳️ Make your case, then vote for the best build (not yours)."} ${h2hVotes ? `(${h2hVotes}/${n} voted)` : ""}</p>`;
     return head + req + note2 + reactBar() + builds;
   }
   const note = me === g.judge ? `<p class="muted center">${blind ? "🙈 Blind judging: you don't know whose build is whose. Pick the best one!" : "Have each player flip their picks and pitch them, then tap the winner."}</p>`
@@ -2517,9 +2521,9 @@ function modePicker(g){
       <button class="opt ${!isAuction(g) && !isLiveAuc(g) ? "sel" : ""}" style="margin:0;justify-content:center;font-size:14px" onclick="setMode('draft')">🔁 Draft</button>
       <button class="opt ${isAuction(g) ? "sel" : ""}" style="margin:0;justify-content:center;font-size:14px" onclick="setMode('auction')">🔨 Sealed</button>
       <button class="opt ${isLiveAuc(g) ? "sel" : ""}" style="margin:0;justify-content:center;font-size:14px" onclick="setMode('live')">🎤 Live</button></div>
-    <p class="muted" style="margin:6px 0 10px">${isLiveAuc(g) ? "Live auction: each item is shown and everyone raises the bid until it's SOLD. You need one item per stop, and the last one is free." : isAuction(g) ? "Sealed bids: everyone bids secretly at each stop. The highest bid gets the best item." : "Draft: players take turns claiming prices. Each price goes to one player per stop."}</p>
-    <button class="opt ${g.useJudge ? "sel" : ""}" style="margin:0 0 6px" onclick="setUseJudge()"><span class="p">${g.useJudge ? "ON" : "OFF"}</span>🎤 Use a judge: one player sits out each round and picks the winner. Off means everyone builds and votes.</button>
-    ${g.useJudge ? `<button class="opt ${g.blind ? "sel" : ""}" style="margin:0" onclick="setBlind()"><span class="p">${g.blind ? "ON" : "OFF"}</span>🙈 Blind judging: the judge sees "Build A, B, C" instead of names</button>` : ""}</div>`;
+    <p class="muted" style="margin:6px 0 10px">${isLiveAuc(g) ? "Bid out loud on each item until it's SOLD." : isAuction(g) ? "Secret bids each stop. Highest bid gets the best item." : "Take turns claiming prices. Each price goes to one player."}</p>
+    <button class="opt ${g.useJudge ? "sel" : ""}" style="margin:0 0 6px" onclick="setUseJudge()"><span class="p">${g.useJudge ? "ON" : "OFF"}</span>🎤 Judge: one player sits out and picks the winner</button>
+    ${g.useJudge ? `<button class="opt ${g.blind ? "sel" : ""}" style="margin:0" onclick="setBlind()"><span class="p">${g.blind ? "ON" : "OFF"}</span>🙈 Blind: the judge sees "Build A, B, C"</button>` : ""}</div>`;
 }
 // Blind judging: hide names (and prices) from the reveal until the judge decides
 function blindOn(g){ return g && g.judge && g.blind && g.scoredRound !== g.round; }
@@ -2740,9 +2744,10 @@ function displayRow(){
     <button class="btn ghost" style="padding:9px;font-size:14px;flex:0 0 auto;width:auto" onclick="toggleSound()">${soundOn ? "🔊" : "🔇"}</button>
     ${(typeof navigator !== "undefined" && navigator.vibrate) ? `<button class="btn ghost" style="padding:9px;font-size:14px;flex:0 0 auto;width:auto" title="Vibration" onclick="toggleHaptics()">${hapticsOn ? "📳" : "📴"}</button>` : ""}</div>`;
 }
-function pickEmoji(e){ SET.emoji = e; lsSet("bb-emoji", e); if(R) setPres({emoji: e}); else render(true); }
+function pickEmoji(e){ SET.emoji = e; lsSet("bb-emoji", e); state.emojiOpen = false; if(R) setPres({emoji: e}); else render(true); }
 function emojiRow(){
-  return `<p class="muted" style="margin:2px 0 6px">Your player emoji</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${EMOJIS.map(e => `<button onclick="pickEmoji('${e}')" style="font-size:22px;width:42px;height:42px;border-radius:12px;border:2px solid ${SET.emoji===e?'var(--pop)':'var(--line)'};background:var(--card)">${e}</button>`).join("")}</div>`;
+  if(!state.emojiOpen) return "";
+  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px">${EMOJIS.map(e => `<button onclick="pickEmoji('${e}')" style="font-size:22px;width:42px;height:42px;border-radius:12px;border:2px solid ${SET.emoji===e?'var(--pop)':'var(--line)'};background:var(--card)">${e}</button>`).join("")}</div>`;
 }
 
 /* ---- Invite link + QR code ---- */
@@ -2860,8 +2865,27 @@ setInterval(() => {
 
 /* ---- Game length, deck vote, champion, history, stats ---- */
 function hostSetTarget(n){ SET.target = n; lsSet("bb-target", String(n)); setPres({game: Object.assign({}, myPres.game, {target: n})}); }
+// Lobby deck: full picker before the first round (or when "Change" is tapped), one tidy row after that
+function lobbyDeck(g, curD, cdk){
+  if(g.voteDecks) return "";
+  if(!iAmHost()) return `<h2>Deck</h2><div class="cat" style="display:flex;align-items:center;gap:10px"><span style="font-size:26px">${esc(curD.emoji)}</span><b>${esc(curD.name)}</b></div>`;
+  if(!g.round || state.deckOpen) return `<h2>Pick a deck</h2>${deckPicker(g.src || g.deck, true, true, (g.src && g.src !== "custom") ? null : cdk)}${g.round ? `<button class="btn ghost" style="margin-top:8px" onclick="state.deckOpen=false;render(true)">Done</button>` : ""}`;
+  return `<h2>Next deck</h2><div class="cat" style="display:flex;align-items:center;gap:10px"><span style="font-size:26px">${esc(curD.emoji)}</span><b style="flex:1">${esc(curD.name)}</b>
+    <button class="btn ghost" style="width:auto;padding:6px 14px;font-size:14px" onclick="state.deckOpen=true;render(true)">Change</button></div>`;
+}
+function settingsSummary(g){
+  return [isLiveAuc(g) ? "🎤 Live auction" : isAuction(g) ? "🔨 Sealed bids" : "🔁 Draft", g.useJudge ? (g.blind ? "🙈 Blind judge" : "🎤 Judge") : "🗳️ Everyone votes", g.timer ? `⏱️ ${g.timer}s` : "", `🏁 First to ${g.target || 5}`].filter(Boolean).join(" · ");
+}
+// All host settings live in one fold-out panel
+function settingsPanel(g, people){
+  const others = people.filter(p => !p.sameTab);
+  return `<details class="cat" ${state.setOpen ? "open" : ""} ontoggle="state.setOpen=this.open"><summary><b>⚙️ Settings</b> <span class="muted" style="font-size:13px">${settingsSummary(g)}</span></summary>
+    <div style="margin-top:10px">${modePicker(g)}${timerSlider(g.timer, "hostSetTimer")}${targetPicker(g)}
+    ${!g.voteDecks ? `<button class="btn ghost" style="margin-top:4px" onclick="hostDeckVote()">🗳️ Let everyone vote on the next deck</button>` : ""}
+    ${others.length ? `<p class="muted" style="margin:12px 0 6px">👑 Hand off hosting</p><div style="display:flex;flex-wrap:wrap;gap:6px">${others.map(p => `<button class="btn ghost" style="width:auto;padding:5px 12px;font-size:13px" onclick="hostHandoff('${p.peer}')">${esc(nameOf(p.peer))}</button>`).join("")}</div>` : ""}</div></details>`;
+}
 function targetPicker(g){
-  return `<div class="cat"><b>🏁 Game length</b><p class="muted" style="margin:4px 0 8px">First to this many points wins.</p>
+  return `<div class="cat"><b>🏁 Points to win</b><div style="height:8px"></div>
     <div class="row" style="gap:6px">${[3,5,7,10].map(n => `<button class="opt ${ (g.target||5)===n ? 'sel':''}" style="margin:0;justify-content:center" onclick="hostSetTarget(${n})">${n}</button>`).join("")}</div></div>`;
 }
 function voteKeys(){ return Object.keys(DECKS).filter(k => k !== "custom" && !isLocalPack(k)); }
@@ -2877,9 +2901,9 @@ function deckTally(g){
   return t;
 }
 function deckVoteBox(g){
-  if(!g.voteDecks) return iAmHost() ? `<button class="btn ghost" style="margin-top:10px" onclick="hostDeckVote()">🗳️ Let everyone vote on the next deck</button>` : "";
+  if(!g.voteDecks) return "";
   const t = deckTally(g), mine = myPres.deckVote && myPres.deckVote.id === g.voteId ? myPres.deckVote.k : null;
-  return `<div class="cat"><b>🗳️ Vote for the next deck</b><p class="muted" style="margin:4px 0 8px">The deck with the most votes is played when the host starts the round.</p>
+  return `<div class="cat"><b>🗳️ Vote for the next deck</b><p class="muted" style="margin:4px 0 8px">Most votes gets played next.</p>
     ${g.voteDecks.map(k => `<button class="opt ${mine===k?'sel':''}" onclick="castDeckVote('${k}')"><span class="p">${t[k]}</span>${esc(DECKS[k].emoji)} ${esc(DECKS[k].name)}</button>`).join("")}
     ${iAmHost() ? `<button class="btn ghost" style="margin-top:6px;padding:8px;font-size:14px" onclick="hostCancelVote()">Cancel vote and pick myself</button>` : ""}</div>`;
 }
@@ -3131,25 +3155,82 @@ function ppScreen(){
   return top;
 }
 
+/* ---- Smooth updates: change only the parts of the page that are different ---- */
+function morphAttrs(from, to){
+  for(const {name} of Array.from(from.attributes)){
+    if(!to.hasAttribute(name) && !(name === "open" && from.tagName === "DETAILS")) from.removeAttribute(name);
+  }
+  for(const {name, value} of Array.from(to.attributes)){
+    if(from.getAttribute(name) !== value) from.setAttribute(name, value);
+  }
+  // keep form controls in step without wiping what someone is typing
+  if(from.tagName === "INPUT"){
+    if(from.type === "checkbox" || from.type === "radio") from.checked = to.hasAttribute("checked");
+    else if(from.type === "range" && document.activeElement !== from) from.value = to.getAttribute("value") || from.value;
+    if(from.disabled !== to.disabled) from.disabled = to.disabled;
+  }
+  if(from.tagName === "BUTTON" && from.disabled !== to.hasAttribute("disabled")) from.disabled = to.hasAttribute("disabled");
+}
+function sameNode(a, b){
+  if(a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return false;
+  if(a.nodeType === 1){
+    const ia = a.getAttribute("id"), ib = b.getAttribute("id");
+    if((ia || ib) && ia !== ib) return false;
+    // an element that plays an entrance animation gets replaced when its animation key changes
+    const ka = a.getAttribute("data-k"), kb = b.getAttribute("data-k");
+    if((ka || kb) && ka !== kb) return false;
+  }
+  return true;
+}
+function morphChildren(from, to){
+  const a = Array.from(from.childNodes), b = Array.from(to.childNodes);
+  for(let i = 0; i < b.length; i++){
+    const nb = b[i], na = a[i];
+    if(!na){ from.appendChild(nb.cloneNode(true)); continue; }
+    if(!sameNode(na, nb)){ from.replaceChild(nb.cloneNode(true), na); continue; }
+    if(na.nodeType === 3 || na.nodeType === 8){ if(na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; continue; }
+    if(na.nodeType === 1){
+      morphAttrs(na, nb);
+      if(na.tagName === "TEXTAREA"){ if(document.activeElement !== na) na.value = nb.value; continue; }
+      if(na.tagName === "svg" || na.tagName === "SVG"){ if(na.innerHTML !== nb.innerHTML) na.innerHTML = nb.innerHTML; continue; }
+      morphChildren(na, nb);
+    }
+  }
+  for(let i = a.length - 1; i >= b.length; i--) if(a[i].parentNode === from) from.removeChild(a[i]);
+}
+function morph(el, html){
+  const t = document.createElement("template"); t.innerHTML = html;
+  morphChildren(el, t.content);
+}
+
 function render(force){
   const app = document.getElementById("app");
   if((state.screen === "editor" || state.screen === "browse") && !force && document.getElementById("app").innerHTML) return;
   const a = document.activeElement, keep = a && a.id ? {id:a.id, v:a.value} : null;
-  const vals = {nm: document.getElementById("nm")?.value, cd: document.getElementById("cd")?.value, th: document.getElementById("th")?.value, ht: document.getElementById("ht")?.value, rq: document.getElementById("rq")?.value, pn: document.getElementById("pn")?.value};
+  const vals = {};
+  ["nm","cd","th","ht","rq","pn"].forEach(k => { const el = document.getElementById(k); if(el) vals[k] = el.value; });
   lsSet("bb-tab", state.tab); lsSet("bb-sport", state.sport);
   applyDisplay();
   trackTurn();
   document.body.classList.toggle("tv", !!(state.screen === "online" && ME && ME.tv));
-  const shelfScroll = {}; document.querySelectorAll(".shelf").forEach(el => { shelfScroll[el.dataset.aisle] = el.scrollLeft; });
-  ghostOld(app);
-  app.innerHTML = state.screen==="browse" ? browseScreen() : state.screen==="editor" ? editorScreen() : state.screen==="menu" ? menu() : state.screen==="pp" && state.pp ? ppScreen() : state.screen==="online" ? online() : state.screen==="home" ? home() : state.screen==="build" ? build() : reveal();
-  app.innerHTML += cardOverlay() + inviteOverlay();
+  const html = (state.screen==="browse" ? browseScreen() : state.screen==="editor" ? editorScreen() : state.screen==="menu" ? menu() : state.screen==="pp" && state.pp ? ppScreen() : state.screen==="online" ? online() : state.screen==="home" ? home() : state.screen==="build" ? build() : reveal())
+    + cardOverlay() + inviteOverlay();
+  const newScreen = screenKey() !== _screenKey || !app.firstChild || state.screen === "editor" || state.screen === "browse";
+  if(newScreen){
+    const shelfScroll = {}; document.querySelectorAll(".shelf").forEach(el => { shelfScroll[el.dataset.aisle] = el.scrollLeft; });
+    ghostOld(app);
+    app.innerHTML = html;
+    document.querySelectorAll(".shelf").forEach(el => { if(shelfScroll[el.dataset.aisle]) el.scrollLeft = shelfScroll[el.dataset.aisle]; });
+    ["nm","cd","th","ht","rq","pn"].forEach(k => { const el = document.getElementById(k); if(el && vals[k] != null) el.value = vals[k]; });
+    if(keep){ const el = document.getElementById(keep.id); if(el){ el.focus(); } }
+  } else {
+    morph(app, html);   // same screen: update in place, so nothing flickers or jumps
+  }
   screenAnim(app);
-  document.querySelectorAll(".shelf").forEach(el => { if(shelfScroll[el.dataset.aisle]) el.scrollLeft = shelfScroll[el.dataset.aisle]; });
-  ["nm","cd","th","ht","rq","pn"].forEach(k => { const el = document.getElementById(k); if(el && vals[k] != null) el.value = vals[k]; });
-  if(keep){ const el = document.getElementById(keep.id); if(el){ el.focus(); } }
 }
 render();
+// Installable app: saves the game on the phone so it opens fast (online only works with a connection)
+if("serviceWorker" in navigator && location.protocol === "https:") window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 </script>
 </body>
 </html>
