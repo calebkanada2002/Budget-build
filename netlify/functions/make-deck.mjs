@@ -106,17 +106,24 @@ export default async (req) => {
   const prompt = buildPrompt(body);
   if(!prompt) return Response.json({error: "bad_request"}, {status: 400});
 
+  // Thinking is turned off: it would use up the reply length and the 10-second time limit.
+  // If a model doesn't accept that setting, ask again without it.
+  const call = (noThinking) => fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+    body: JSON.stringify(Object.assign({
+      model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
+      max_tokens: prompt.max * 3,
+      messages: [{role: "user", content: prompt.text}]
+    }, noThinking ? {thinking: {type: "disabled"}} : {}))
+  });
   let r;
   try {
-    r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-      body: JSON.stringify({
-        model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
-        max_tokens: prompt.max,
-        messages: [{role: "user", content: prompt.text}]
-      })
-    });
+    r = await call(true);
+    if(r.status === 400){
+      const detail = await r.clone().text().catch(() => "");
+      if(/thinking/i.test(detail)) r = await call(false);
+    }
   } catch(e){
     console.error("Could not reach Anthropic", e);
     return Response.json({error: "upstream", status: "network"}, {status: 502});

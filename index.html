@@ -158,8 +158,11 @@
   @keyframes floatup{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-30px) scale(1.1)}100%{transform:translateY(-320px) scale(1);opacity:0}}
   body.big #app{zoom:1.18}
   /* ---- animations ---- */
-  .a-enter{animation:aenter .28s ease-out}
-  @keyframes aenter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .a-enter{animation:aenter .32s cubic-bezier(.2,.8,.2,1) .09s both}
+  .scrghost{position:fixed;z-index:5;pointer-events:none;background:var(--bg);box-shadow:0 0 0 40px var(--bg);animation:aleave .17s cubic-bezier(.4,0,1,1) forwards}
+  body.big .scrghost{zoom:1.18}
+  @keyframes aleave{to{opacity:0;transform:translateX(-36px) scale(.98)}}
+  @keyframes aenter{0%{opacity:0;transform:translateX(36px)}60%{opacity:1}100%{opacity:1;transform:none}}
   .btn,.pbtn,.opt,.deck,.reactbar button{transition:transform .08s ease, box-shadow .15s ease}
   .btn:active,.pbtn:active,.opt:active,.deck:active,.reactbar button:active{transform:scale(.95)}
   .a-flip{animation:aflip .45s cubic-bezier(.2,.8,.3,1.2) both;transform-origin:center;display:block}
@@ -697,6 +700,91 @@ Object.entries(ALTS).forEach(([k, cats]) => {
   if(!DECKS[k]) return;
   DECKS[k].cats.forEach((c, ci) => { const row = cats[ci]; if(row) c.a = row.map(s => String(s).split("|")); });
 });
+/* ---- Sports: two strong options per price (main | alternate), hand-checked ---- */
+const SPORT_FIX = {
+ nba_cur: [
+  ["Shai Gilgeous-Alexander|Luka Dončić","Stephen Curry|Jalen Brunson","Tyrese Haliburton|Cade Cunningham","Ja Morant|De'Aaron Fox","Tyrese Maxey|LaMelo Ball","Trae Young|Jamal Murray","Darius Garland|Fred VanVleet","Russell Westbrook|Dennis Schröder","Ben Simmons|Lonzo Ball","Your cousin from the Y|Your little cousin"],
+  ["Anthony Edwards|Donovan Mitchell","Devin Booker|Jaylen Brown","James Harden|Jalen Williams","Derrick White|Desmond Bane","Tyler Herro|Austin Reaves","Zach LaVine|Anfernee Simons","CJ McCollum|Bradley Beal","Jordan Poole|Klay Thompson","Shoots 3s, makes none|Ball hog in the corner","Your gym teacher|A cardboard cutout"],
+  ["LeBron James|Kevin Durant","Jayson Tatum|Kawhi Leonard","Jimmy Butler|Scottie Barnes","Mikal Bridges|Franz Wagner","Brandon Ingram|Cooper Flagg","Paul George|DeMar DeRozan","OG Anunoby|Michael Porter Jr.","Harrison Barnes|Andrew Wiggins","Forward who never passes|Dunks once a year","A guy in jeans|Your neighbor in sandals"],
+  ["Giannis Antetokounmpo|Anthony Davis","Paolo Banchero|Evan Mobley","Pascal Siakam|Jaren Jackson Jr.","Zion Williamson|Lauri Markkanen","Julius Randle|Jabari Smith Jr.","Aaron Gordon|Draymond Green","John Collins|Naz Reid","Kevin Love|Bobby Portis","Can't box out|Fouls out in 5 minutes","Your gym teacher|Your dad's coworker"],
+  ["Nikola Jokić|Victor Wembanyama","Joel Embiid|Chet Holmgren","Bam Adebayo|Karl-Anthony Towns","Alperen Şengün|Domantas Sabonis","Jarrett Allen|Ivica Zubac","Rudy Gobert|Myles Turner","Brook Lopez|Jalen Duren","Steven Adams|Mitchell Robinson","7-footer with no hops|Tall guy who can't catch","Tallest guy at church|A coat rack"]],
+ nba_ret: [
+  ["Magic Johnson|Oscar Robertson","Isiah Thomas|John Stockton","Steve Nash|Jason Kidd","Allen Iverson|Gary Payton","Tony Parker|Chauncey Billups","Tim Hardaway|Kevin Johnson","Mark Price|Penny Hardaway","Derek Fisher|Jeremy Lin","PG who never dribbled|Turned it over 9 times","Your dad in his prime|Your gym teacher in 1997"],
+  ["Michael Jordan|Kobe Bryant","Jerry West|Dwyane Wade","Clyde Drexler|George Gervin","Tracy McGrady|Ray Allen","Reggie Miller|Manu Ginóbili","Vince Carter|Joe Dumars","Mitch Richmond|Richard Hamilton","J.R. Smith|Nick Young","Shooting guard with no shot|Airballs on purpose","The ball boy|Team photographer"],
+  ["Larry Bird|Julius Erving","Scottie Pippen|Elgin Baylor","Dominique Wilkins|James Worthy","Paul Pierce|Grant Hill","Carmelo Anthony|Rick Barry","Shawn Marion|Alex English","Metta World Peace|Glen Rice","Hedo Türkoğlu|Lamar Odom","Forgot about defense|Travels every time","Mascot in a jersey|A retired mall Santa"],
+  ["Tim Duncan|Kevin Garnett","Karl Malone|Dirk Nowitzki","Charles Barkley|Bob Pettit","Kevin McHale|Chris Webber","Dennis Rodman|Pau Gasol","Chris Bosh|Rasheed Wallace","Blake Griffin|Amar'e Stoudemire","Charles Oakley|Horace Grant","PF with no power|Peaked in high school","Your youth pastor|Your uncle in jorts"],
+  ["Kareem Abdul-Jabbar|Bill Russell","Wilt Chamberlain|Shaquille O'Neal","Hakeem Olajuwon|Moses Malone","David Robinson|Patrick Ewing","Dwight Howard|Alonzo Mourning","Yao Ming|Dikembe Mutombo","Ben Wallace|Robert Parish","Kendrick Perkins|Shawn Bradley","Kwame Brown|Center scared of the paint","World's tallest waiter|Shaq at the free-throw line"]],
+ nba_all: [
+  ["Magic Johnson|Stephen Curry","Oscar Robertson|Shai Gilgeous-Alexander","Steve Nash|Isiah Thomas","Luka Dončić|John Stockton","Chris Paul|Jason Kidd","Allen Iverson|Gary Payton","Damian Lillard|Tony Parker","Derek Fisher|Jeremy Lin","Walk-on from your gym|PG who never dribbled","Your gym's best player|Your dad in his prime"],
+  ["Michael Jordan|Kobe Bryant","Jerry West|Dwyane Wade","James Harden|Clyde Drexler","Anthony Edwards|George Gervin","Tracy McGrady|Ray Allen","Reggie Miller|Manu Ginóbili","Klay Thompson|Vince Carter","J.R. Smith|Nick Young","Guy who airballs|Shooting guard with no shot","Towel guy|The team mascot"],
+  ["LeBron James|Larry Bird","Kevin Durant|Julius Erving","Scottie Pippen|Kawhi Leonard","Elgin Baylor|Jayson Tatum","Dominique Wilkins|James Worthy","Paul Pierce|Jimmy Butler","Carmelo Anthony|Paul George","Metta World Peace|Hedo Türkoğlu","Afraid of contact|Forgot about defense","Mascot in a jersey|Your neighbor Steve"],
+  ["Tim Duncan|Giannis Antetokounmpo","Karl Malone|Kevin Garnett","Dirk Nowitzki|Charles Barkley","Anthony Davis|Bob Pettit","Kevin McHale|Dennis Rodman","Chris Webber|Pau Gasol","Draymond Green|Chris Bosh","Kevin Love|Charles Oakley","PF who can't jump|Peaked in high school","Your gym teacher|Your youth pastor"],
+  ["Kareem Abdul-Jabbar|Bill Russell","Wilt Chamberlain|Nikola Jokić","Shaquille O'Neal|Hakeem Olajuwon","Moses Malone|David Robinson","Patrick Ewing|Victor Wembanyama","Joel Embiid|Dwight Howard","Yao Ming|Alonzo Mourning","Kendrick Perkins|Shawn Bradley","Kwame Brown|Center scared of the paint","Your tall cousin|Shaq at the free-throw line"]],
+ nfl_cur: [
+  ["Patrick Mahomes|Josh Allen","Lamar Jackson|Joe Burrow","Jalen Hurts|Jayden Daniels","Justin Herbert|Drake Maye","Brock Purdy|Jared Goff","Dak Prescott|Baker Mayfield","C.J. Stroud|Caleb Williams","Kirk Cousins|Daniel Jones","The backup's backup|Throws to the other team","Your dad|Your uncle at Thanksgiving"],
+  ["Saquon Barkley|Bijan Robinson","Jahmyr Gibbs|Derrick Henry","Christian McCaffrey|Jonathan Taylor","De'Von Achane|Josh Jacobs","James Cook|Kyren Williams","Ashton Jeanty|Breece Hall","Alvin Kamara|Chase Brown","Najee Harris|Tony Pollard","Fumbles every carry|Fullback playing RB","Your gym teacher|Runs the wrong way"],
+  ["Ja'Marr Chase|Justin Jefferson","CeeDee Lamb|Puka Nacua","Amon-Ra St. Brown|Malik Nabers","A.J. Brown|Nico Collins","Tyreek Hill|Garrett Wilson","Drake London|Brian Thomas Jr.","DK Metcalf|Terry McLaurin","Davante Adams|Cooper Kupp","Drops every pass|Butterfingers","Your cousin Kyle|Runs routes backward"],
+  ["Trey McBride|Brock Bowers","George Kittle|Travis Kelce","Sam LaPorta|Tyler Warren","Mark Andrews|T.J. Hockenson","Dalton Kincaid|David Njoku","Kyle Pitts|Jake Ferguson","Dallas Goedert|Evan Engram","Hunter Henry|Cole Kmet","Blocking-only TE|Lineman with a jersey number","Lineman playing TE|Your uncle"],
+  ["Myles Garrett|Micah Parsons","T.J. Watt|Aidan Hutchinson","Nick Bosa|Chris Jones","Fred Warner|Kyle Hamilton","Maxx Crosby|Patrick Surtain II","Derwin James|Roquan Smith","Sauce Gardner|Jalen Carter","Bobby Wagner|Von Miller","Misses every tackle|Tackles his teammate","Your aunt|A tackling dummy"]],
+ nfl_ret: [
+  ["Tom Brady|Joe Montana","Peyton Manning|Johnny Unitas","Dan Marino|John Elway","Drew Brees|Steve Young","Brett Favre|Troy Aikman","Terry Bradshaw|Jim Kelly","Ben Roethlisberger|Eli Manning","Michael Vick|Ryan Fitzpatrick","JaMarcus Russell|The Butt Fumble","Your dad in high school|Throws to the ref"],
+  ["Jim Brown|Barry Sanders","Walter Payton|Emmitt Smith","LaDainian Tomlinson|Eric Dickerson","Marshall Faulk|Adrian Peterson","Earl Campbell|Gale Sayers","Marshawn Lynch|Terrell Davis","Bo Jackson|Curtis Martin","Frank Gore|Peyton Hillis","Trent Richardson|Fumbles on the 1","RB who runs backward|Your neighbor Bob"],
+  ["Jerry Rice|Randy Moss","Calvin Johnson|Larry Fitzgerald","Terrell Owens|Marvin Harrison","Steve Largent|Cris Carter","Lance Alworth|Tim Brown","Julio Jones|Andre Johnson","Steve Smith Sr.|Reggie Wayne","Chad Johnson|Wes Welker","Darrius Heyward-Bey|Drops every pass","Receiver with oven mitts|Your cousin"],
+  ["Tony Gonzalez|Rob Gronkowski","Shannon Sharpe|John Mackey","Antonio Gates|Jason Witten","Mike Ditka|Kellen Winslow","Ozzie Newsome|Dave Casper","Greg Olsen|Jimmy Graham","Vernon Davis|Heath Miller","Jeremy Shockey|Dallas Clark","Blocking-only TE|Dropped everything","Lineman playing TE|Your grandpa"],
+  ["Lawrence Taylor|Reggie White","Ray Lewis|Deion Sanders","Bruce Smith|Dick Butkus","Ed Reed|Troy Polamalu","Aaron Donald|J.J. Watt","Charles Woodson|Ronnie Lott","Michael Strahan|DeMarcus Ware","Jared Allen|Dwight Freeney","Linebacker afraid of contact|Misses every tackle","Your aunt Linda|A tackling dummy"]],
+ nfl_all: [
+  ["Tom Brady|Joe Montana","Patrick Mahomes|Peyton Manning","Johnny Unitas|John Elway","Dan Marino|Aaron Rodgers","Drew Brees|Steve Young","Josh Allen|Lamar Jackson","Brett Favre|Troy Aikman","Eli Manning|Michael Vick","JaMarcus Russell|The Butt Fumble","Throws to the ref|Your dad in high school"],
+  ["Jim Brown|Barry Sanders","Walter Payton|Emmitt Smith","LaDainian Tomlinson|Eric Dickerson","Adrian Peterson|Marshall Faulk","Derrick Henry|Earl Campbell","Saquon Barkley|Gale Sayers","Marshawn Lynch|Christian McCaffrey","Bo Jackson|Frank Gore","Trent Richardson|Fumbles on the 1","Your neighbor Bob|RB who runs backward"],
+  ["Jerry Rice|Randy Moss","Calvin Johnson|Justin Jefferson","Terrell Owens|Larry Fitzgerald","Ja'Marr Chase|Marvin Harrison","Tyreek Hill|Steve Largent","Julio Jones|Davante Adams","Cris Carter|Antonio Brown","Chad Johnson|Wes Welker","Charles Rogers|Drops every pass","Your cousin|Receiver with oven mitts"],
+  ["Tony Gonzalez|Rob Gronkowski","Travis Kelce|Shannon Sharpe","Antonio Gates|John Mackey","George Kittle|Jason Witten","Mike Ditka|Kellen Winslow","Brock Bowers|Trey McBride","Greg Olsen|Jimmy Graham","Vernon Davis|Jeremy Shockey","TE with stone hands|Blocking-only TE","Your grandpa|Lineman playing TE"],
+  ["Lawrence Taylor|Reggie White","Ray Lewis|Aaron Donald","Deion Sanders|Bruce Smith","Ed Reed|Dick Butkus","J.J. Watt|Myles Garrett","T.J. Watt|Ronnie Lott","Troy Polamalu|Charles Woodson","Brian Urlacher|Jared Allen","Linebacker afraid of contact|Misses every tackle","A tackling dummy|Your aunt Linda"]],
+ mlb_cur: [
+  ["Tarik Skubal|Paul Skenes","Garrett Crochet|Zack Wheeler","Yoshinobu Yamamoto|Jacob deGrom","Logan Webb|Cristopher Sánchez","Chris Sale|Hunter Brown","Max Fried|Framber Valdez","Dylan Cease|Logan Gilbert","Patrick Corbin|Kyle Freeland","Position player pitching|Mop-up reliever","Pitching machine on low|Your Little League coach"],
+  ["Cal Raleigh|Will Smith","William Contreras|Adley Rutschman","Salvador Perez|J.T. Realmuto","Hunter Goodman|Shea Langeliers","Gabriel Moreno|Yainer Diaz","Logan O'Hoppe|Alejandro Kirk","Patrick Bailey|Austin Wells","Third-string catcher|Backup who can't frame","Drops strike three|Catcher who can't catch","Your dad in a mask|A pitch-back net"],
+  ["Bobby Witt Jr.|José Ramírez","Vladimir Guerrero Jr.|Gunnar Henderson","Francisco Lindor|Mookie Betts","Freddie Freeman|Ketel Marte","Elly De La Cruz|Corey Seager","Manny Machado|Trea Turner","Pete Alonso|Matt Olson","Alex Bregman|Ozzie Albies","Boots every grounder|Error machine","Your Little League shortstop|Throws into the dugout"],
+  ["Aaron Judge|Juan Soto","Ronald Acuña Jr.|Julio Rodríguez","Fernando Tatis Jr.|Kyle Tucker","Corbin Carroll|Pete Crow-Armstrong","Mike Trout|Jackson Chourio","Riley Greene|Byron Buxton","Teoscar Hernández|Seiya Suzuki","Cody Bellinger|Randy Arozarena","Loses it in the sun|Dives and misses","Your cousin Kyle|A scarecrow"],
+  ["Shohei Ohtani|Kyle Schwarber","Yordan Alvarez|Bryce Harper","Giancarlo Stanton|Marcell Ozuna","Brent Rooker|Christian Yelich","Rafael Devers|Eugenio Suárez","Josh Naylor|Jorge Soler","J.D. Martinez|Josh Bell","Only hits singles|Pinch-hit specialist","Bunts with two strikes|Only bunts","Your T-ball coach|Your Little League coach"]],
+ mlb_ret: [
+  ["Sandy Koufax|Walter Johnson","Pedro Martínez|Greg Maddux","Randy Johnson|Roger Clemens","Bob Gibson|Tom Seaver","Nolan Ryan|Clayton Kershaw","John Smoltz|Roy Halladay","Curt Schilling|Félix Hernández","CC Sabathia|Bartolo Colón","R.A. Dickey|Mop-up guy","Batting practice pitcher|A batting tee"],
+  ["Johnny Bench|Yogi Berra","Iván Rodríguez|Mike Piazza","Roy Campanella|Carlton Fisk","Gary Carter|Buster Posey","Yadier Molina|Joe Mauer","Thurman Munson|Jorge Posada","Jason Varitek|Bengie Molina","A.J. Pierzynski|Bullpen catcher","Drops every pop-up|Mitt with a hole","A pitch-back net|Your dad in a mask"],
+  ["Lou Gehrig|Honus Wagner","Rogers Hornsby|Mike Schmidt","Derek Jeter|Cal Ripken Jr.","Alex Rodriguez|Albert Pujols","Ozzie Smith|Jackie Robinson","Chipper Jones|George Brett","Ryne Sandberg|Roberto Alomar","David Eckstein|Utility guy","Error machine|Boots every grounder","Throws into the dugout|Your Little League shortstop"],
+  ["Babe Ruth|Willie Mays","Hank Aaron|Ty Cobb","Ted Williams|Mickey Mantle","Ken Griffey Jr.|Barry Bonds","Joe DiMaggio|Roberto Clemente","Tony Gwynn|Rickey Henderson","Ichiro Suzuki|Andre Dawson","Johnny Damon|Jeff Francoeur","Fourth outfielder|Loses it in the sun","Mascot in the outfield|A scarecrow"],
+  ["David Ortiz|Edgar Martínez","Frank Thomas|Jim Thome","Jimmie Foxx|Mark McGwire","Reggie Jackson|Manny Ramírez","Sammy Sosa|Harmon Killebrew","Nelson Cruz|Carlos Delgado","Paul Konerko|Travis Hafner","Adam Dunn|Platoon DH","Pops up every time|Guy who only walks","Your T-ball coach|Swings with eyes closed"]],
+ mlb_all: [
+  ["Sandy Koufax|Walter Johnson","Pedro Martínez|Greg Maddux","Randy Johnson|Clayton Kershaw","Bob Gibson|Justin Verlander","Tarik Skubal|Nolan Ryan","Paul Skenes|Roy Halladay","Max Scherzer|John Smoltz","CC Sabathia|Bartolo Colón","R.A. Dickey|Mop-up guy","Pitches from second base|A batting tee"],
+  ["Johnny Bench|Yogi Berra","Iván Rodríguez|Mike Piazza","Josh Gibson|Roy Campanella","Carlton Fisk|Gary Carter","Cal Raleigh|Buster Posey","Yadier Molina|Joe Mauer","Salvador Perez|Jorge Posada","A.J. Pierzynski|Third-string catcher","Drops every pop-up|Mitt with a hole","A pitch-back net|Your dad in a mask"],
+  ["Lou Gehrig|Honus Wagner","Rogers Hornsby|Mike Schmidt","Alex Rodriguez|Albert Pujols","Derek Jeter|Cal Ripken Jr.","Bobby Witt Jr.|Jackie Robinson","Freddie Freeman|George Brett","José Ramírez|Ozzie Smith","Omar Vizquel|David Eckstein","Boots every grounder|Error machine","Your Little League shortstop|Throws into the dugout"],
+  ["Babe Ruth|Willie Mays","Hank Aaron|Ty Cobb","Ted Williams|Barry Bonds","Mickey Mantle|Ken Griffey Jr.","Aaron Judge|Mike Trout","Roberto Clemente|Juan Soto","Mookie Betts|Ichiro Suzuki","Johnny Damon|Jeff Francoeur","Fourth outfielder|Loses it in the sun","A scarecrow|Mascot in the outfield"],
+  ["Shohei Ohtani|David Ortiz","Edgar Martínez|Frank Thomas","Jimmie Foxx|Jim Thome","Mark McGwire|Harmon Killebrew","Reggie Jackson|Yordan Alvarez","Kyle Schwarber|Manny Ramírez","Giancarlo Stanton|Nelson Cruz","Adam Dunn|Platoon DH","Pops up every time|Guy who only walks","Your T-ball coach|Swings with eyes closed"]],
+ golf_cur: [
+  ["Rory McIlroy|Bryson DeChambeau","Scottie Scheffler|Cameron Young","Ludvig Åberg|Jon Rahm","Xander Schauffele|Viktor Hovland","Brooks Koepka|Keegan Bradley","Tommy Fleetwood|Sepp Straka","Hideki Matsuyama|Patrick Reed","Jordan Spieth|Rickie Fowler","Hooks into the lake|Slices into the parking lot","Whiffs three times|Hits the ball washer"],
+  ["Scottie Scheffler|Collin Morikawa","Jon Rahm|Xander Schauffele","Rory McIlroy|Russell Henley","Ludvig Åberg|Tommy Fleetwood","Hideki Matsuyama|Justin Thomas","Viktor Hovland|Shane Lowry","Patrick Cantlay|Tyrrell Hatton","Rickie Fowler|Max Homa","Chunks into the pond|Thins every shot","Shank city|Hits own foot"],
+  ["Scottie Scheffler|Jordan Spieth","Hideki Matsuyama|Shane Lowry","Jon Rahm|Patrick Reed","Rory McIlroy|Xander Schauffele","Justin Thomas|Tommy Fleetwood","Patrick Cantlay|Russell Henley","Bryson DeChambeau|Brooks Koepka","Skulled chip|Chips into the water","Chunks every chip|Bladed it over the green","Chips with a driver|Throws it out of the bunker"],
+  ["Patrick Cantlay|Brian Harman","Xander Schauffele|Russell Henley","Jordan Spieth|Scottie Scheffler","Rory McIlroy|Tommy Fleetwood","Bryson DeChambeau|Justin Rose","Jon Rahm|Ludvig Åberg","Collin Morikawa|Justin Thomas","Hideki Matsuyama|Viktor Hovland","Lips out every time|Yips from 2 feet","4-putts from 3 feet|Putts with a driver"],
+  ["Scottie Scheffler|Rory McIlroy","Bryson DeChambeau|Xander Schauffele","Jon Rahm|Brooks Koepka","J.J. Spaun|Justin Rose","Russell Henley|Keegan Bradley","Justin Thomas|Patrick Cantlay","Tommy Fleetwood|Ludvig Åberg","Jordan Spieth|Max Homa","Bogeys the last 3|Hits a fan on 18","Chokes on 18|Misses his tee time"]],
+ golf_ret: [
+  ["Jack Nicklaus|Greg Norman","Arnold Palmer|Sam Snead","Seve Ballesteros|Davis Love III","Fred Couples|Ernie Els","Tom Watson|Lee Trevino","Nick Price|Vijay Singh","John Daly|Colin Montgomerie","Corey Pavin|Larry Mize","Hooks it left|Into the lake","Slices into the parking lot|Whiffs three times"],
+  ["Ben Hogan|Jack Nicklaus","Tom Watson|Lee Trevino","Arnold Palmer|Bobby Jones","Gary Player|Nick Faldo","Seve Ballesteros|Johnny Miller","Nick Price|Vijay Singh","Annika Sörenstam|Ernie Els","David Duval|Paul Azinger","Pulls everything|Always in the bunker","Shank city|Hits own foot"],
+  ["Seve Ballesteros|Gary Player","Jack Nicklaus|Tom Watson","Raymond Floyd|Lee Trevino","Nick Faldo|Payne Stewart","Ernie Els|Arnold Palmer","Corey Pavin|Davis Love III","Fred Couples|Fuzzy Zoeller","Skulled chip|Chips into the water","Chunks every chip|Bladed it over the green","Chips with a driver|Throws it out of the bunker"],
+  ["Ben Crenshaw|Jack Nicklaus","Bobby Jones|Tom Watson","Seve Ballesteros|Arnold Palmer","Loren Roberts|Brad Faxon","Nick Faldo|Payne Stewart","Tom Kite|Fred Couples","Greg Norman|Ernie Els","Colin Montgomerie|David Duval","Lips out every time|Yips from 2 feet","4-putts from 3 feet|Putts with a driver"],
+  ["Jack Nicklaus|Ben Hogan","Arnold Palmer|Walter Hagen","Tom Watson|Gary Player","Seve Ballesteros|Nick Faldo","Lee Trevino|Payne Stewart","Ernie Els|Larry Mize","Annika Sörenstam|Fred Couples","Greg Norman|Bogeys the last 3","Jean van de Velde|Water on the final hole","Chokes on 18|Wades into the creek on 18"]],
+ golf_all: [
+  ["Tiger Woods|Jack Nicklaus","Rory McIlroy|Greg Norman","Bryson DeChambeau|Arnold Palmer","Scottie Scheffler|Sam Snead","Seve Ballesteros|Ludvig Åberg","Fred Couples|Phil Mickelson","Davis Love III|Brooks Koepka","John Daly|Hooks it left","Out of bounds every hole|Into the lake","Whiffs three times|Slices into the parking lot"],
+  ["Ben Hogan|Tiger Woods","Jack Nicklaus|Scottie Scheffler","Tom Watson|Bobby Jones","Lee Trevino|Collin Morikawa","Gary Player|Nick Faldo","Arnold Palmer|Jon Rahm","Annika Sörenstam|Xander Schauffele","David Duval|Rickie Fowler","Pulls everything|Shanks into trees","Hits own foot|Shank city"],
+  ["Seve Ballesteros|Phil Mickelson","Tiger Woods|Gary Player","Jack Nicklaus|Jordan Spieth","Scottie Scheffler|Tom Watson","Lee Trevino|Raymond Floyd","Jon Rahm|Nick Faldo","Shane Lowry|Justin Thomas","Skulled chip|Chips into the water","Bladed it over the green|Chunks every chip","Chips with a driver|Throws it out of the bunker"],
+  ["Tiger Woods|Ben Crenshaw","Jack Nicklaus|Bobby Jones","Seve Ballesteros|Jordan Spieth","Brad Faxon|Loren Roberts","Tom Watson|Patrick Cantlay","Arnold Palmer|Scottie Scheffler","Rory McIlroy|Annika Sörenstam","Colin Montgomerie|Hideki Matsuyama","Lips out every time|Yips from 2 feet","4-putts from 3 feet|Putts with a driver"],
+  ["Tiger Woods|Jack Nicklaus","Ben Hogan|Arnold Palmer","Scottie Scheffler|Tom Watson","Gary Player|Seve Ballesteros","Rory McIlroy|Phil Mickelson","Bryson DeChambeau|Brooks Koepka","Nick Faldo|Annika Sörenstam","Greg Norman|Bogeys the last 3","Jean van de Velde|Water on the final hole","Chokes on 18|Wades into the creek on 18"]]
+};
+Object.entries(SPORT_FIX).forEach(([k, cats]) => {
+  if(!DECKS[k]) return;
+  cats.forEach((tiers, ci) => {
+    const c = DECKS[k].cats[ci]; if(!c || tiers.length !== 10) return;
+    c.o = tiers.map(s => s.split("|")[0]);
+    c.a = tiers.map(s => s.split("|").slice(1));
+  });
+});
+// Every sports deck: only the main pick plus one strong alternate per price
+Object.values(DECKS).forEach(d => { if(d.group === "sports") d.cats.forEach(c => { if(Array.isArray(c.a)) c.a = c.a.map(r => (r || []).slice(0, 1)); }); });
 
 function mkChurch(name, emoji, req, cats){
   return {name, emoji, group:"church", req, cats: cats.map(([n,o,a,g,b]) => ({n, o, a: a.map(s => s.split("|")), g, b}))};
@@ -1067,7 +1155,7 @@ function home(){
       <li>Stops are revealed <b>one at a time</b>. Once you pick, it's locked and the next stop appears.</li>
       <li>You get <b>one ❓ Mystery</b> per round. It's free and doesn't use up a price. Could be great, could be awful.</li>
       <li>Lock in, then take turns showing the judge your build and flipping your mysteries. The judge picks the winner.</li>
-      <li>Only 2 players? It's ⚔️ head to head: no judge, you both build, then both vote. Agree and that build scores; split and it's a tie.</li>
+      <li>By default there's no judge: everyone builds, then everyone votes for the best build (not their own). Most votes wins; ties share the point. With 2 players you both vote, and you have to agree. The host can turn on a 🎤 judge in the game settings.</li>
       <li>The winner gets a point. Everyone also votes for 🌪️ Most Chaotic and 💸 Worst Deal for bonus points. First to 5 wins.</li>
       <li>Set a ⏱️ pick timer if you want. Run out of time and you get the leftovers.</li>
     </ol>
@@ -1248,7 +1336,13 @@ function noise(start, dur, vol, filt){
   s.connect(f); f.connect(g); out(g, filt.reverb);
   s.start(a.currentTime + start);
 }
+/* ---- Haptics: small buzzes on phones that support it (Android; iPhones ignore this) ---- */
+let hapticsOn = (() => { try { return localStorage.getItem("bb-haptics") !== "0"; } catch(e){ return true; } })();
+const HAPTIC = {pick: 12, spin: [8, 40, 8, 40, 8], flip: 8, great: [18, 60, 40], good: 18, bad: [45, 35, 45], win: [30, 60, 30, 60, 120], turn: [160, 80, 160], timeup: [90, 50, 90], gavel: 35, pop: 6, beep: 10};
+function haptic(name){ if(!hapticsOn || !HAPTIC[name]) return; try { if(navigator.vibrate) navigator.vibrate(HAPTIC[name]); } catch(e){} }
+function toggleHaptics(){ hapticsOn = !hapticsOn; try { localStorage.setItem("bb-haptics", hapticsOn ? "1" : "0"); } catch(e){} haptic("great"); render(true); }
 function sfx(name){
+  haptic(name);
   if(!soundOn) return;
   try {
     switch(name){
@@ -1468,7 +1562,7 @@ function tvView(){
   }
   const ch = awardTally("chaos"), wd = awardTally("worst");
   const awardLine = g.order.filter(id => ch[id] || wd[id]).map(id => `<div class="tvchip">${esc(nameOf(id))} ${ch[id]?`🌪️ ${ch[id]}`:""} ${wd[id]?`💸 ${wd[id]}`:""}</div>`).join("");
-  return top + animWrap(`tvwin|${g.round}`, "a-stamp", `<div class="tvbig center" style="margin-top:40px">${g.winner ? `🏆 ${esc(nameOf(g.winner))} wins round ${g.round}!` : `🤝 Round ${g.round} is a tie!`}</div>`, 450) + `
+  return top + animWrap(`tvwin|${g.round}`, "a-stamp", `<div class="tvbig center" style="margin-top:40px">${g.winner ? `🏆 ${esc(nameOf(g.winner))} wins round ${g.round}!` : g.winners && g.winners.length > 1 ? `🤝 ${g.winners.map(id => esc(nameOf(id))).join(" & ")} tie round ${g.round}!` : `🤝 Round ${g.round} is a tie!`}</div>`, 450) + `
     <h2 style="font-size:28px">Scores</h2><div class="tvrow">${scores}</div>
     ${awardLine ? `<h2 style="font-size:28px">Bonus award votes</h2><div class="tvrow">${awardLine}</div>` : ""}`;
 }
@@ -1833,7 +1927,7 @@ async function joinRoom(code, name, host, tv, restore){
   myPres = restore ? Object.assign({name, round:0, picks:[], flipped:[], vote:null}, restore) : {name, round:0, picks:[], flipped:[], vote:null};
   if(tv) myPres.tv = true; else myPres.emoji = SET.emoji;
   const hostDeck = DECKS[lsGet("bb-hostdeck")] ? lsGet("bb-hostdeck") : "pizza";
-  if(host) myPres.game = {deck:hostDeck, src:hostDeck, request:"", judge:null, order:[], round:0, scores:{}, wins:{}, awardCount:{}, history:[], scoredRound:0, winner:null, timer:SET.timer, target:SET.target, mode:(lsGet("bb-mode")||"draft"), blind:lsGet("bb-blind")==="1", hostAt:Date.now(), gameNo:0};
+  if(host) myPres.game = {deck:hostDeck, src:hostDeck, request:"", judge:null, order:[], round:0, scores:{}, wins:{}, awardCount:{}, history:[], scoredRound:0, winner:null, timer:SET.timer, target:SET.target, mode:(lsGet("bb-mode")||"draft"), useJudge:lsGet("bb-judge")==="1", blind:lsGet("bb-blind")==="1", hostAt:Date.now(), gameNo:0};
   if(!tv) lsSet("bb-lastroom", JSON.stringify({code, at: Date.now()}));
   if(INVITE){ INVITE = ""; try { history.replaceState(null, "", location.pathname); } catch(e){} }
   R.presence(myPres).catch(()=>{});
@@ -1849,6 +1943,16 @@ async function keepAwake(){
   try { if("wakeLock" in navigator && !wakeLock){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } } catch(e){}
 }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && R) keepAwake(); });
+let _autoRevealRound = null;
+function autoRevealOnline(g){
+  if(!g || !g.round || isLiveAuc(g) || g.scoredRound === g.round || _autoRevealRound === g.round) return;
+  const me = myId(), t = turnInfo();
+  if(!g.order.includes(me) || !t || !t.done) return;
+  _autoRevealRound = g.round;
+  const order = revealOrder(g), idx = Math.max(0, order.indexOf(me)), cards = picksOf(me).length || 5;
+  const wait = 900 + idx * (cards * 700 + 1200);   // builds reveal one after another
+  setTimeout(() => { const g2 = game(); if(g2 && g2.round === g.round && state.screen === "online") flipAll(true); }, wait);
+}
 let lastWinSound = 0, lastChampFx = -1;
 function onRoomChange(){
   checkReactions();
@@ -1856,8 +1960,9 @@ function onRoomChange(){
   handoffChecks();
   myStatsUpdate();
   const g = game();
-  if(g && g.winner && g.scoredRound === g.round && lastWinSound !== g.round){ lastWinSound = g.round; sfx("win"); confetti(70); }
+  if(g && (g.winner || (g.winners && g.winners.length)) && g.scoredRound === g.round && lastWinSound !== g.round){ lastWinSound = g.round; sfx("win"); confetti(70); }
   if(g && g.champion && g.champion.length && lastChampFx !== (g.gameNo||0)){ lastChampFx = g.gameNo||0; confetti(140); setTimeout(() => confetti(100), 700); }
+  if(state.screen === "online" && g) autoRevealOnline(g);
   // new round -> reset my picks
   if(g && myPres.round !== g.round){
     myPres.round = g.round; myPres.picks = []; myPres.bids = []; myPres.flipped = []; myPres.vote = null;
@@ -1867,13 +1972,20 @@ function onRoomChange(){
   if(iAmHost()){
     const G = myPres.game;
     if(G.round && G.scoredRound !== G.round && !G.judge){
-      const vs = G.order.map(id => presOf(id)).map(p => p && p.vote && p.vote.round === G.round ? p.vote.peer : null);
-      if(vs.length && vs.every(v => v && G.order.includes(v))){
-        const agree = vs.every(v => v === vs[0]), w = agree ? vs[0] : null;
+      const voters = G.order.filter(id => isLive(id));
+      const vs = voters.map(id => presOf(id)).map(p => p && p.vote && p.vote.round === G.round ? p.vote.peer : null);
+      if(voters.length && vs.every(v => v && G.order.includes(v))){
+        let winners;
+        if(G.order.length === 2){ winners = vs.every(v => v === vs[0]) ? [vs[0]] : []; }
+        else {
+          const t = {}; vs.forEach(v => t[v] = (t[v]||0) + 1);
+          const top = Math.max(...Object.values(t)); winners = Object.keys(t).filter(id => t[id] === top);
+        }
         const scores = Object.assign({}, G.scores), wins = Object.assign({}, G.wins);
-        if(w){ scores[w] = (scores[w]||0) + 1; wins[w] = (wins[w]||0) + 1; }
-        const history = (G.history || []).concat([{r: G.round, q: G.request, w: w ? nameOf(w) : "Tie", d: deckOf(G).name}]).slice(-8);
-        setPres({game: Object.assign({}, G, {scores, wins, history, scoredRound:G.round, winner:w, tie:!w})});
+        winners.forEach(w => { scores[w] = (scores[w]||0) + 1; wins[w] = (wins[w]||0) + 1; });
+        const w = winners.length === 1 ? winners[0] : null;
+        const history = (G.history || []).concat([{r: G.round, q: G.request, w: winners.length ? winners.map(nameOf).join(" & ") : "Tie", d: deckOf(G).name}]).slice(-8);
+        setPres({game: Object.assign({}, G, {scores, wins, history, scoredRound:G.round, winner:w, winners, tie:!w})});
         return;
       }
     }
@@ -1937,7 +2049,7 @@ function hostStartRound(){
   }
   if(ids.length < 2){ roomErr = "You need at least 2 people."; render(); return; }
   let judge;
-  if(ids.length === 2) judge = null;            // only 2 players: head to head, no judge
+  if(ids.length === 2 || !G.useJudge) judge = null;   // no judge: everyone builds and votes
   else if(!G.round || !G.judge) judge = me;
   else { const i = ids.indexOf(G.judge); judge = ids[(i + 1 + ids.length) % ids.length]; }
   const order = ids.filter(id => id !== judge).slice(0, 11);
@@ -1946,7 +2058,7 @@ function hostStartRound(){
   const req = `Build ${reqName(deckOf(G))} for ${REQUESTS[Math.floor(Math.random()*REQUESTS.length)]}`;
   roomErr = "";
   const live = G.mode === "live" ? {s:0, lot:0, high:0, by:null, ends:Date.now() + 12000, lots: liveLots(ord.length, `${ME.code}|${G.round+1}|lots`), won:[]} : null;
-  setPres({game: Object.assign({}, G, {judge, order:ord, round:G.round+1, request:req, winner:null, tie:false, budget:(G.mode === "live" ? budgetFor(ord.length) + 6 : budgetFor(ord.length)), live})});
+  setPres({game: Object.assign({}, G, {judge, order:ord, round:G.round+1, request:req, winner:null, winners:null, tie:false, budget:(G.mode === "live" ? budgetFor(ord.length) + 6 : budgetFor(ord.length)), live})});
   onRoomChange();
 }
 function hostSetTimer(v){ SET.timer = v; lsSet("bb-timer", String(v)); setPres({game: Object.assign({}, myPres.game, {timer: v})}); }
@@ -2248,7 +2360,7 @@ function online(){
   if(between){
     const cdk = (g.deck === "custom" && g.cd) ? g.cd : (iAmHost() ? DECKS.custom : null);
     const curD = deckOf(g);
-    const winBanner = (!g.winner && g.tie && g.round) ? `<div class="request"><small>Round ${g.round}</small><b>🤝 Split vote, it's a tie</b></div>` : g.winner ? animWrap(`win|${g.round}`, "a-stamp", `<div class="request"><small>Round ${g.round} winner</small><b>🏆 ${esc(nameOf(g.winner))}</b></div>`, 450) : "";
+    const winBanner = (!g.winner && g.tie && g.round) ? `<div class="request"><small>Round ${g.round}</small><b>${g.winners && g.winners.length > 1 ? `🤝 Tie: ${g.winners.map(id => esc(nameOf(id))).join(" & ")} (+1 each)` : "🤝 Split vote, it's a tie"}</b></div>` : g.winner ? animWrap(`win|${g.round}`, "a-stamp", `<div class="request"><small>Round ${g.round} winner</small><b>🏆 ${esc(nameOf(g.winner))}</b></div>`, 450) : "";
     const la = g.lastAwards && (g.lastAwards.chaos.length || g.lastAwards.worst.length) ? `<p class="muted center">Round ${g.lastAwards.round} bonus: ${g.lastAwards.chaos.map(id=>"🌪️ "+esc(nameOf(id))).concat(g.lastAwards.worst.map(id=>"💸 "+esc(nameOf(id)))).join(" · ")} (+1 each)</p>` : "";
     const tvs = peersNow().filter(p => p.presence.tv).length;
     return head + winBanner + (g.round && g.awardedRound !== g.round ? awardsBox() : "") + la + `
@@ -2326,13 +2438,14 @@ function online(){
     }).join("");
     const myVote = myPres.vote && myPres.vote.round === g.round ? myPres.vote.peer : null;
     const voteBtn = (me === g.judge) ? `<button class="btn alt" style="margin:6px 0 10px" onclick="judgeVote('${id}')">🏆 ${esc(blindName(g, id))} wins</button>`
-      : (isH2H(g) && inRound && g.scoredRound !== g.round) ? `<button class="btn ${myVote===id?'':'alt'}" style="margin:6px 0 10px" onclick="judgeVote('${id}')">${myVote===id?'✅ Your vote: ':'🏆 '}${esc(nameOf(id))} wins</button>` : "";
+      : (isH2H(g) && inRound && g.scoredRound !== g.round && (g.order.length === 2 || id !== me)) ? `<button class="btn ${myVote===id?'':'alt'}" style="margin:6px 0 10px" onclick="judgeVote('${id}')">${myVote===id?'✅ Your vote: ':'🏆 '}${esc(nameOf(id))} wins</button>` : "";
     return `<h2>${esc(blindName(g, id))}${!blind && mineB?' (you)':''}${hidePrice ? '' : ' · $' + total}</h2>${mineB && !isLiveAuc(g) ? flipAllBtn(true) : ""}<div class="reveal">${rows}</div>${voteBtn}`;
   }).join("");
   const voted = !isH2H(g) && presOf(g.judge) && presOf(g.judge).vote && presOf(g.judge).vote.round === g.round;
   const h2hVotes = isH2H(g) ? g.order.filter(id => { const p = presOf(id); return p && p.vote && p.vote.round === g.round; }).length : 0;
   if(isH2H(g)){
-    const note2 = `<p class="muted center">⚔️ Head to head: flip your picks, make your case, then you both vote. If you agree, that build gets the point. If you split, it's a tie. ${h2hVotes ? `(${h2hVotes}/2 voted)` : ""}</p>`;
+    const n = g.order.length;
+    const note2 = `<p class="muted center">${n === 2 ? "⚔️ Head to head: make your case, then you both vote. If you agree, that build gets the point. If you split, it's a tie." : "🗳️ Make your case, then everyone votes for the best build (not your own). Most votes wins; a tie shares the point."} ${h2hVotes ? `(${h2hVotes}/${n} voted)` : ""}</p>`;
     return head + req + note2 + reactBar() + builds;
   }
   const note = me === g.judge ? `<p class="muted center">${blind ? "🙈 Blind judging: you don't know whose build is whose. Pick the best one!" : "Have each player flip their picks and pitch them, then tap the winner."}</p>`
@@ -2396,6 +2509,7 @@ function auctionBody(g, t, d, inRound){
     <p class="muted center" style="margin:8px 0 0">$${max} left to spend</p>${status}</div>`, 400) + prev;
 }
 function setMode(m){ SET.mode = m; lsSet("bb-mode", m); setPres({game: Object.assign({}, myPres.game, {mode: m})}); }
+function setUseJudge(){ const v = !(myPres.game && myPres.game.useJudge); lsSet("bb-judge", v ? "1" : "0"); setPres({game: Object.assign({}, myPres.game, {useJudge: v})}); }
 function setBlind(){ const v = !(myPres.game && myPres.game.blind); SET.blind = v; lsSet("bb-blind", v ? "1" : "0"); setPres({game: Object.assign({}, myPres.game, {blind: v})}); }
 function modePicker(g){
   return `<div class="cat"><b>🎲 Game mode</b>
@@ -2404,12 +2518,13 @@ function modePicker(g){
       <button class="opt ${isAuction(g) ? "sel" : ""}" style="margin:0;justify-content:center;font-size:14px" onclick="setMode('auction')">🔨 Sealed</button>
       <button class="opt ${isLiveAuc(g) ? "sel" : ""}" style="margin:0;justify-content:center;font-size:14px" onclick="setMode('live')">🎤 Live</button></div>
     <p class="muted" style="margin:6px 0 10px">${isLiveAuc(g) ? "Live auction: each item is shown and everyone raises the bid until it's SOLD. You need one item per stop, and the last one is free." : isAuction(g) ? "Sealed bids: everyone bids secretly at each stop. The highest bid gets the best item." : "Draft: players take turns claiming prices. Each price goes to one player per stop."}</p>
-    <button class="opt ${g.blind ? "sel" : ""}" style="margin:0" onclick="setBlind()"><span class="p">${g.blind ? "ON" : "OFF"}</span>🙈 Blind judging: the judge sees "Build A, B, C" instead of names</button></div>`;
+    <button class="opt ${g.useJudge ? "sel" : ""}" style="margin:0 0 6px" onclick="setUseJudge()"><span class="p">${g.useJudge ? "ON" : "OFF"}</span>🎤 Use a judge: one player sits out each round and picks the winner. Off means everyone builds and votes.</button>
+    ${g.useJudge ? `<button class="opt ${g.blind ? "sel" : ""}" style="margin:0" onclick="setBlind()"><span class="p">${g.blind ? "ON" : "OFF"}</span>🙈 Blind judging: the judge sees "Build A, B, C" instead of names</button>` : ""}</div>`;
 }
 // Blind judging: hide names (and prices) from the reveal until the judge decides
 function blindOn(g){ return g && g.judge && g.blind && g.scoredRound !== g.round; }
 function isH2H(g){ return !!(g && g.round && !g.judge); }
-function judgeLine(g){ return isH2H(g) ? "⚔️ Head to head" : esc(nameOf(g.judge)) + " is judging"; }
+function judgeLine(g){ return !isH2H(g) ? esc(nameOf(g.judge)) + " is judging" : g.order.length === 2 ? "⚔️ Head to head" : "🗳️ Everyone votes"; }
 function blindLabel(g, id){
   const ids = g.order.slice().sort((a, b) => hashNum(`${ME.code}|${g.round}|blind|${a}`) - hashNum(`${ME.code}|${g.round}|blind|${b}`));
   return "Build " + "ABCDEFGHIJ"[ids.indexOf(id)];
@@ -2576,6 +2691,7 @@ function turnBanner(){
 // Slide the page in when the screen (or game phase) changes
 let _screenKey = "";
 function screenKey(){
+  if(state.screen === "pp" && state.pp) return "pp|" + state.pp.phase + "|" + state.pp.round + "|" + (state.pp.turn || 0);
   if(state.screen !== "online" || !R) return state.screen;
   const g = game(), t = turnInfo();
   return "online|" + (!g ? "wait" : g.champion && g.champion.length ? "champ" : !g.round || (t && t.done && g.scoredRound === g.round) ? "lobby" + g.round : t && !t.done ? "draft" + g.round : "reveal" + g.round);
@@ -2585,6 +2701,21 @@ function screenAnim(app){
   if(REDUCED) return;
   app.classList.remove("a-enter"); void app.offsetWidth; app.classList.add("a-enter");
 }
+// Before a new screen is drawn, keep a picture of the old one and slide it away.
+const ghostOld = (app) => {
+  if(REDUCED || !_screenKey || screenKey() === _screenKey || !app.innerHTML || !document.body.appendChild) return;
+  try {
+    const g = document.createElement("div");
+    g.className = "scrghost";
+    const rect = app.getBoundingClientRect();
+    g.style.left = rect.left + "px"; g.style.width = rect.width + "px"; g.style.top = rect.top + "px";
+    g.innerHTML = app.innerHTML;
+    g.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    g.querySelectorAll(".bar,.overlay,.toast").forEach(e => e.remove());
+    document.body.appendChild(g);
+    setTimeout(() => g.remove(), 220);
+  } catch(e){}
+};
 // Score bumps when a number goes up
 const _prevScore = {};
 function scoreBump(id, val, html){
@@ -2606,7 +2737,8 @@ function displayRow(){
   return `<div class="row" style="gap:6px;margin-top:10px">
     <button class="btn ghost" style="padding:9px;font-size:14px" onclick="toggleSet('dark')">${SET.dark ? "☀️ Light mode" : "🌙 Dark mode"}</button>
     <button class="btn ghost" style="padding:9px;font-size:14px" onclick="toggleSet('big')">${SET.big ? "🔡 Normal text" : "🔠 Bigger text"}</button>
-    <button class="btn ghost" style="padding:9px;font-size:14px;flex:0 0 auto;width:auto" onclick="toggleSound()">${soundOn ? "🔊" : "🔇"}</button></div>`;
+    <button class="btn ghost" style="padding:9px;font-size:14px;flex:0 0 auto;width:auto" onclick="toggleSound()">${soundOn ? "🔊" : "🔇"}</button>
+    ${(typeof navigator !== "undefined" && navigator.vibrate) ? `<button class="btn ghost" style="padding:9px;font-size:14px;flex:0 0 auto;width:auto" title="Vibration" onclick="toggleHaptics()">${hapticsOn ? "📳" : "📴"}</button>` : ""}</div>`;
 }
 function pickEmoji(e){ SET.emoji = e; lsSet("bb-emoji", e); if(R) setPres({emoji: e}); else render(true); }
 function emojiRow(){
@@ -2690,7 +2822,7 @@ function pendingBox(){
 }
 
 /* ---- Your-turn buzz ---- */
-function buzz(){ try { if(navigator.vibrate) navigator.vibrate([160, 80, 160]); } catch(e){} }
+function buzz(){ if(hapticsOn) try { if(navigator.vibrate) navigator.vibrate([160, 80, 160]); } catch(e){} }
 
 /* ---- Request reroll (judge, once per round) ---- */
 function askReroll(){ const g = game(); if(!g) return; setPres({reroll: g.round}); onRoomChange(); }
@@ -2810,7 +2942,7 @@ function writeReqBox(g){
 
 /* ================= PASS AND PLAY (one phone, many players) ================= */
 function ppOpen(){
-  state.pp = state.pp || {players: [], scores: {}, round: 0, judge: -1, phase: "setup", target: 5};
+  state.pp = state.pp || {players: [], scores: {}, round: 0, judge: -1, phase: "setup", target: 5, useJudge: false};
   state.pp.phase = state.pp.round ? state.pp.phase : "setup";
   state.screen = "pp"; render(true); scrollTo(0, 0);
 }
@@ -2828,10 +2960,10 @@ function ppBuilders(){ const P = state.pp; return P.players.map((n, i) => i).fil
 function ppNewRound(){
   const P = state.pp; if(!state.deck || !DECKS[state.deck] || P.players.length < 2) return;
   P.round++; const n = P.players.length;
-  P.judge = n === 2 ? -1 : (P.judge + 1 + n) % n;
+  P.judge = (n === 2 || !P.useJudge) ? -1 : (P.judge + 1 + n) % n;
   P.builds = {}; P.turn = 0; P.winner = null; P.tie = false; P.request = null;
   state.request = null;
-  if(P.judge < 0){ drawRequestPP(); P.phase = "handoff"; } else P.phase = "request";
+  P.phase = "request";
   ac(); render(true); scrollTo(0, 0);
 }
 function drawRequestPP(){
@@ -2850,7 +2982,7 @@ function ppStartBuild(){
 }
 function lockBuild(){
   const P = state.pp;
-  if(!P){ state.screen = "reveal"; render(); scrollTo(0,0); return; }
+  if(!P){ state.screen = "reveal"; render(); scrollTo(0,0); setTimeout(() => { if(state.screen === "reveal") flipAll(false); }, 700); return; }
   const b = ppBuilders()[P.turn];
   P.builds[b] = {picks: Object.assign({}, state.picks), seed: state.seed, flipped: {}};
   state.picks = {}; state.flipped = {};
@@ -2868,16 +3000,28 @@ function ppFlip(b, ci){
   render(true);
 }
 let _ppFlipRun = false;
-function ppFlipAll(b){
+function ppFlipAll(b, done){
   if(_ppFlipRun) return; const B = state.pp.builds[b]; if(!B) return;
   const todo = Object.keys(B.picks).map(Number).sort((x, y) => x - y).filter(ci => !B.flipped[ci]);
-  if(!todo.length) return; _ppFlipRun = true;
+  if(!todo.length){ if(done) done(); return; } _ppFlipRun = true;
   todo.forEach((ci, k) => setTimeout(() => {
     ppFlip(b, ci);
     const el = document.getElementById(`pp${b}-${ci}`); if(el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"center"});
-    if(k === todo.length - 1){ _ppFlipRun = false; render(true); }
+    if(k === todo.length - 1){ _ppFlipRun = false; render(true); if(done) done(); }
   }, k * 700));
   render(true);
+}
+// Flip every build automatically, one build after another
+let _ppChain = 0;
+function ppStartReveal(){
+  const P = state.pp; P.phase = "reveal"; render(true); scrollTo(0, 0);
+  const run = ++_ppChain, list = ppBuilders();
+  const next = (i) => {
+    if(run !== _ppChain || !state.pp || state.pp.phase !== "reveal" || i >= list.length) return;
+    const head = document.getElementById("pph" + list[i]); if(head && head.scrollIntoView) head.scrollIntoView({behavior: "smooth", block: "start"});
+    setTimeout(() => ppFlipAll(list[i], () => setTimeout(() => next(i + 1), 1100)), 500);
+  };
+  setTimeout(() => next(0), 500);
 }
 function ppWin(b){
   const P = state.pp;
@@ -2902,7 +3046,7 @@ function ppScreen(){
     const list = P.players.map((n, i) => `<div class="rv"><div class="n">${esc(n)}${P.scores[n] ? ` · ${P.scores[n]} pts` : ""}</div><button class="btn ghost" style="width:auto;padding:4px 10px;font-size:13px" onclick="ppRemove(${i})">✕</button></div>`).join("");
     const ready = P.players.length >= 2 && d;
     return top + `<h1>📱 Pass <span>and play</span></h1>
-      <p class="muted">One phone, passed around the table. Everyone builds in secret, then the judge picks a winner. With only 2 players it's head to head.</p>
+      <p class="muted">One phone, passed around the table. Everyone builds in secret, then you reveal them together and vote for the best one.</p>
       <h2>Players (${P.players.length}/8)</h2>
       <div class="cat">${list || `<p class="muted" style="margin:0">Add at least 2 players.</p>`}
         ${P.players.length < 8 ? `<div class="row" style="margin-top:8px"><input id="pn" class="inp" maxlength="16" placeholder="Player name" style="margin:0;flex:1 1 auto;min-width:0" onkeydown="if(event.key==='Enter')ppAdd()"><button class="btn" style="width:auto;flex:0 0 auto;padding:8px 18px" onclick="ppAdd()">Add</button></div>` : ""}</div>
@@ -2910,6 +3054,7 @@ function ppScreen(){
       ${deckPicker(state.deck, true, false, DECKS.custom)}
       <h2>Game setup</h2>
       ${timerSlider(state.timer, "setSoloTimer")}
+      <button class="opt ${P.useJudge ? "sel" : ""}" onclick="state.pp.useJudge=!state.pp.useJudge;render(true)"><span class="p">${P.useJudge ? "ON" : "OFF"}</span>🎤 Use a judge: one player sits out each round and picks the winner. Off means everyone builds and you vote together.</button>
       <div class="cat"><b>🏁 First to <span id="ppt">${P.target}</span> points wins</b>
         <input type="range" min="1" max="10" value="${P.target}" style="width:100%" oninput="ppSetTarget(this.value);document.getElementById('ppt').textContent=this.value"></div>
       <div style="height:90px"></div>
@@ -2919,8 +3064,10 @@ function ppScreen(){
       </div></div>`;
   }
   if(P.phase === "request"){
-    return top + `<div class="request"><small>Round ${P.round}</small><b>📱 Give the phone to ${esc(judgeName)}</b></div>
-      <p class="muted center">${esc(judgeName)}, you're the judge this round. Draw a request or write your own, then pass the phone on.</p>
+    return top + (judgeName ? `<div class="request"><small>Round ${P.round}</small><b>📱 Give the phone to ${esc(judgeName)}</b></div>
+      <p class="muted center">${esc(judgeName)}, you're the judge this round. Draw a request or write your own, then pass the phone on.</p>`
+      : `<div class="request"><small>Round ${P.round}</small><b>🎤 What are we building?</b></div>
+      <p class="muted center">Draw a request or write your own, then pass the phone to the first builder.</p>`) + `
       ${P.request ? animWrap("ppreq|" + P.request, "a-pop", `<div class="request"><small>Your request</small><b>${esc(P.request)}</b></div>`, 400) : ""}
       <div class="cat">
         <button class="btn ghost" onclick="drawRequestPP()">${P.request ? "🔄 Draw a different one" : "🎤 Draw a request"}</button>
@@ -2941,8 +3088,8 @@ function ppScreen(){
     return top + reqBox + `<div class="cat center" style="padding:30px 16px">
         <div style="font-size:54px">🎉</div>
         <h2 style="margin:6px 0">Everyone's built!</h2>
-        <p class="muted">${judgeName ? `Give the phone to ${esc(judgeName)} and gather around for the reveal.` : "Put the phone in the middle for the reveal."}</p>
-        <button class="btn alt" style="margin-top:10px" onclick="state.pp.phase='reveal';render(true);scrollTo(0,0)">Start the reveal</button>
+        <p class="muted">${judgeName ? `Give the phone to ${esc(judgeName)} and gather around. The builds will flip on their own.` : "Put the phone in the middle. The builds will flip on their own."}</p>
+        <button class="btn alt" style="margin-top:10px" onclick="ppStartReveal()">Start the reveal</button>
       </div>`;
   }
   if(P.phase === "reveal"){
@@ -2959,10 +3106,10 @@ function ppScreen(){
       }).join("");
       const left = dk.cats.filter((c, ci) => B.picks[ci] && !B.flipped[ci]).length;
       const all = left ? `<button class="btn" style="margin:6px 0 10px" ${_ppFlipRun ? "disabled" : ""} onclick="ppFlipAll(${b})">${_ppFlipRun ? "Revealing…" : "🃏 Reveal all " + left}</button>` : "";
-      return `<h2>${esc(P.players[b])} · $${total}</h2>${all}<div class="reveal">${rows}</div>
+      return `<h2 id="pph${b}">${esc(P.players[b])} · $${total}</h2>${all}<div class="reveal">${rows}</div>
         <button class="btn alt" style="margin:6px 0 14px" onclick="ppWin(${b})">🏆 ${esc(P.players[b])} wins</button>`;
     }).join("");
-    const note = judgeName ? `${esc(judgeName)}: have each builder flip their cards and pitch their build, then tap the winner.` : "Flip both builds, argue it out, then tap the winner together.";
+    const note = judgeName ? `${esc(judgeName)}: let each builder pitch their build, then tap the winner.` : "Argue it out, then vote together and tap the winner. Can't agree? Call it a tie.";
     return top + reqBox + `<p class="muted center">${note}</p>` + builds + (judgeName ? "" : `<button class="btn ghost" onclick="ppWin(null)">🤝 Call it a tie</button>`);
   }
   if(P.phase === "results"){
@@ -2974,7 +3121,7 @@ function ppScreen(){
         <button class="btn alt" onclick="ppNewGame()">🔁 New game, same players</button>
         <button class="btn ghost" style="margin-top:10px" onclick="ppQuit()">Back to menu</button>`;
     }
-    const n = P.players.length, nextJudge = n === 2 ? null : P.players[(P.judge + 1 + n) % n];
+    const n = P.players.length, nextJudge = (n === 2 || !P.useJudge) ? null : P.players[(P.judge + 1 + n) % n];
     const banner = P.winner ? animWrap("ppwin|" + P.round, "a-stamp", `<div class="request"><small>Round ${P.round} winner</small><b>🏆 ${esc(P.winner)}</b></div>`, 450)
       : `<div class="request"><small>Round ${P.round}</small><b>🤝 It's a tie</b></div>`;
     return top + banner + `<h2>Scores · first to ${P.target}</h2><div class="reveal">${ppScoreRows()}</div>
@@ -2994,6 +3141,7 @@ function render(force){
   trackTurn();
   document.body.classList.toggle("tv", !!(state.screen === "online" && ME && ME.tv));
   const shelfScroll = {}; document.querySelectorAll(".shelf").forEach(el => { shelfScroll[el.dataset.aisle] = el.scrollLeft; });
+  ghostOld(app);
   app.innerHTML = state.screen==="browse" ? browseScreen() : state.screen==="editor" ? editorScreen() : state.screen==="menu" ? menu() : state.screen==="pp" && state.pp ? ppScreen() : state.screen==="online" ? online() : state.screen==="home" ? home() : state.screen==="build" ? build() : reveal();
   app.innerHTML += cardOverlay() + inviteOverlay();
   screenAnim(app);
