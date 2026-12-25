@@ -1060,12 +1060,15 @@ async function makeRoomSystem(){
   return { join: async (name) => {
     let ch = null, mine = {}, snapshot = [], listeners = [], topicHandlers = {}, timer = null;
     let live = false, lastSentJson = "", lastSendAt = 0, downSince = 0, closed = false;
+    const fast = new Map();  // newest state from each player's quick messages
+    let ver = 0, quickTimer = null, lastQuick = 0;
     const known = new Map(); // last thing we heard from each player, kept even if they drop for a moment
     const rebuild = () => {
       const st = ch ? ch.presenceState() : {}, list = [];
       Object.entries(st).forEach(([k, metas]) => {
         if(k === tabId || !/^[\w-]{1,64}$/.test(k)) return;
-        const last = cleanNet(metas[metas.length - 1] || {});
+        const newest = metas.reduce((a, b) => (b.v || 0) >= (a.v || 0) ? b : a, metas[0] || {}), quick = fast.get(k);
+        const last = quick && quick.v > (newest.v || 0) ? quick : cleanNet(newest);
         known.set(k, {presence: last.s || {}, joined: last.j || 0, at: Date.now()});
         list.push({peer: k, kind: "viewer", sameTab: false, isMe: false, guest: false, by: null, presence: Object.freeze(last.s || {}), joined: last.j || 0});
       });
@@ -1074,29 +1077,47 @@ async function makeRoomSystem(){
       snapshot = list;
       listeners.forEach(f => { try { f({peers: snapshot}); } catch(e){ console.error(e); } });
     };
-    // Send our state, but never more than ~2-3 times a second and never if nothing changed.
-    // (The free Supabase plan only allows about 20 presence updates per second for the whole project.)
+    // Every change goes out twice. A quick message gets there in about a tenth of a second. The "presence" copy can
+    // take several seconds, but it never gets lost and it's what people who join late see. Version numbers settle which is newer.
+    // (The free Supabase plan only allows about 20 presence updates per second for the whole project, so those are spaced out.)
+    const bump = () => (ver = Math.max(Date.now(), ver + 1));
+    const quick = () => {
+      clearTimeout(quickTimer); quickTimer = null; if(!live || !ch || !mine.name) return; lastQuick = Date.now();
+      ch.send({type: "broadcast", event: "st", payload: {k: tabId, s: mine, j: joinedAt, v: ver}}).catch(() => {});
+    };
     const send = (force) => {
       timer = null; if(!live || !ch) return;
       const json = JSON.stringify(mine);
       if(!force && json === lastSentJson) return;
+      if(json === "{}") return;   // nothing to say yet: wait until we have a name
+      if(force === true) bump();
       lastSentJson = json; lastSendAt = Date.now();
-      ch.track({s: mine, j: joinedAt}).catch(() => { lastSentJson = ""; });
+      ch.track({s: mine, j: joinedAt, v: ver}).catch(() => { lastSentJson = ""; schedule(); });
     };
-    const schedule = () => { if(timer) return; timer = setTimeout(send, Math.max(80, 400 - (Date.now() - lastSendAt))); };
+    const schedule = () => {
+      if(!quickTimer) quickTimer = setTimeout(quick, Math.max(25, 120 - (Date.now() - lastQuick)));
+      if(!timer) timer = setTimeout(send, Math.max(80, 700 - (Date.now() - lastSendAt)));
+    };
     const connect = () => new Promise((res, rej) => {
       if(ch){ try { client.removeChannel(ch); } catch(e){} }
       live = false;
       ch = client.channel(name, {config: {presence: {key: tabId}, broadcast: {self: false}}});
       ch.on("presence", {event: "sync"}, rebuild);
       ch.on("broadcast", {event: "*"}, (msg) => {
+        if(msg.event === "hi"){ setTimeout(quick, Math.random() * 120); return; }   // someone new: tell them where we are
+        if(msg.event === "st"){
+          const m = msg.payload || {}, had = fast.get(m.k);
+          if(m.k && m.k !== tabId && m.s && typeof m.s === "object" && +m.v && (!had || m.v > had.v)){ fast.set(m.k, Object.assign(cleanNet({s: m.s, j: m.j}), {v: +m.v})); rebuild(); }
+          return;
+        }
         (topicHandlers[msg.event] || []).forEach(f => { try { f({topic: msg.event, data: msg.payload, peer: msg.payload && msg.payload._from}); } catch(e){} });
       });
       let settled = false;
       const t = setTimeout(() => { if(!settled){ settled = true; rej(new Error("timeout")); } }, 12000);
       ch.subscribe(status => {
         if(status === "SUBSCRIBED"){
-          live = true; downSince = 0; lastSentJson = ""; send(true);   // (re)connected: put our state back
+          live = true; downSince = 0; lastSentJson = ""; send(true); quick();   // (re)connected: put our state back
+          ch.send({type: "broadcast", event: "hi", payload: {}}).catch(() => {});
           if(!settled){ settled = true; clearTimeout(t); res(); }
           rebuild();
         } else if(status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED"){
@@ -1121,7 +1142,7 @@ async function makeRoomSystem(){
       presence: async (patch) => {
         const next = Object.assign({}, mine);
         Object.keys(patch).forEach(k => { if(patch[k] === null) delete next[k]; else next[k] = patch[k]; });
-        mine = next; rebuild(); schedule();
+        mine = next; bump(); rebuild(); schedule();
       },
       // One-off moments (like emoji reactions) go out as broadcasts so they don't use up presence updates.
       emit: async (topic, data) => { if(live && ch) ch.send({type: "broadcast", event: topic, payload: Object.assign({_from: tabId}, data || {})}).catch(() => {}); },
