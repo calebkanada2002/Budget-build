@@ -125,6 +125,9 @@ def ai_deck(pw):
     r = Room("ai-deck", pw); AI["on"] = True; ps = r.setup(2); h = ps[0]; h.fill("#th", "music"); h.get_by_role("button", name="Generate deck").click(); h.wait_for_function("!genBusy && /ready/.test(genMsg)", timeout=9000); r.wait(700)
     r.check(ps[1].evaluate("deckOf(game()).name") == "Music Mix", "the other phone doesn't get the AI deck"); r.start(); r.draft(); r.show_done(); r.vote(); r.check(r.g()["scoredRound"] == 1, "AI deck round not scored")
     h.reload(); h.wait_for_function("state.screen==='online' && game()"); r.check(h.evaluate("Object.values(DECKS).some(d=>d.name==='Music Mix' && d.ai)"), "AI deck lost on refresh"); r.close()
-ALL = [drop_draft, gone_draft, gone_sealed, judge_left, slow_voter, host_leaves, host_drops, refresh, second_room, no_room, split, claude_down, timer, tv_late, clocks, twelve, evil, solo_pp, ai_deck]
+def asleep(pw):
+    r = Room("asleep", pw); p = r.page("solo"); r.pages = [p]; p.evaluate("__fake.dropped=true"); p.fill("#nm", "Caleb"); p.get_by_role("button", name="Host a game").click()
+    p.wait_for_function("/server is asleep/.test(document.getElementById('app').innerText)", timeout=9000); r.shot(p, "menu"); p.evaluate("__fake.dropped=false"); p.get_by_role("button", name="Host a game").click(); p.wait_for_function("state.screen==='online'", timeout=9000); r.close()
+ALL = [asleep, drop_draft, gone_draft, gone_sealed, judge_left, slow_voter, host_leaves, host_drops, refresh, second_room, no_room, split, claude_down, timer, tv_late, clocks, twelve, evil, solo_pp, ai_deck]
 if __name__ == "__main__":
     want = sys.argv[1:]; sys.exit(1 if run([t for t in ALL if not want or t.__name__ in want]) else 0)

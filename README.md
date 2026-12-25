@@ -34,7 +34,7 @@ window.BB_CONFIG = {
 
 These two values are meant to be public. They only let browsers join game rooms. Never put your **secret** or **service_role** key here.
 
-> Free Supabase projects pause after about a week with no activity. If online play stops working, log in to Supabase and click **Restore project**.
+> Free Supabase projects pause after about a week with no activity. The game then says "The online server is asleep." Log in to Supabase, open the project and restore it. To keep it from pausing, open the project in the Supabase dashboard when they email you a warning, or move it to a paid plan, which never pauses.
 
 ## Step 2: GitHub (store the files)
 
@@ -105,10 +105,10 @@ Packs you write, edit or make with AI are saved in that browser only. In online 
 
 ## If something doesn't work
 
-- **"Online play isn't set up yet":** check that `config.js` has your Supabase URL and key, with the quotes kept.
+- **"The online server is asleep":** restore the Supabase project (see Step 1).
+- **"Can't reach online play":** check that `config.js` has your Supabase URL and key, with the quotes kept.
 - **No ✨ options:** check that `ANTHROPIC_API_KEY` is set in Netlify and that you redeployed after adding it.
 - **"Couldn't make that deck":** check your Anthropic credit and spend limit. In Netlify, open **Logs → Functions → make-deck** to see the error.
-- **Online play stopped after a quiet week:** restore the Supabase project (see Step 1).
 
 ## Tests
 
