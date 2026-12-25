@@ -9,7 +9,7 @@ You'll use three free services:
 | **Supabase** | Keeps everyone's phones in sync during a game | Free |
 | **GitHub** | Stores the game files | Free |
 | **Netlify** | Hosts the website and runs the AI helper | Free |
-| **Anthropic (Claude API)** | Writes AI decks | Pay per use (small); set a monthly limit |
+| **Anthropic (Claude API)** | Writes AI decks and judges rounds | Pay per use (small); set a monthly limit |
 
 Setup takes about 20–30 minutes the first time.
 
@@ -41,7 +41,7 @@ These two values are meant to be public. They only let browsers join game rooms.
 1. Go to **github.com** and sign up.
 2. Click **+ → New repository**. Name it `budget-build` and click **Create repository**.
 3. Click **uploading an existing file**.
-4. Drag in **everything in this folder**: `index.html`, `config.js`, `netlify.toml`, `README.md` and the **`netlify`** folder. Keep the folder structure: the AI helper must stay at `netlify/functions/make-deck.mjs`.
+4. Drag in **everything in this folder**, including the **`vendor`** and **`netlify`** folders. Keep the folder structure: the AI helper must stay at `netlify/functions/make-deck.mjs`.
 5. Click **Commit changes**.
 
 ## Step 3: Netlify (put it online)
@@ -72,6 +72,7 @@ The ✨ and 🏠 Home Team options now appear in the game.
 |---|---|---|
 | `ANTHROPIC_MODEL` | Which Claude model writes decks | `claude-haiku-5-5` |
 | `MAX_DECKS_PER_HOUR` | AI decks each player can make per hour | `20` |
+| `MAX_JUDGES_PER_HOUR` | Rounds Claude can judge per player per hour | `60` |
 
 ---
 
@@ -79,14 +80,28 @@ The ✨ and 🏠 Home Team options now appear in the game.
 
 - **Host:** open the link, type your name and tap **Host a game**. Share the 4-letter code.
 - **Players:** open the same link, type a name and the code and tap **Join**.
-- **TV:** open the link on a laptop or smart TV, type the code and tap **Join as the TV screen**.
-- **One phone:** tap **Play on this phone** to pass one device around.
+- **TV:** open the link on a laptop or smart TV, type the code and tap **Use this screen as the TV**.
+- **One phone:** tap **Pass and play** to hand one device around, or **Play solo**.
+
+**Three ways to play** (the host picks in the lobby):
+
+- **🔁 Draft:** take turns claiming prices, $1 to $10. Each price goes to one player.
+- **🔨 Auction:** everyone gets the same money ($50, $100 or $200). One pick goes up at a time, and the highest bid takes it. Fill all 5 spots. If nobody bids, it goes in the bin, or the player with the most money gets stuck with it.
+- **🤫 Secret bids:** everyone bids in secret at each stop, and the top bid gets the best item.
+
+**Who picks the winner:** everyone votes, one player judges, or 🤖 Claude judges.
 
 ## Making changes later
 
 Edit a file on GitHub (open it and click the ✏️ pencil), then commit. Netlify redeploys automatically in about a minute.
 
-Packs you write or edit in the game are saved in that browser only. In online games, the host's packs are shared with the room automatically.
+| To change | Edit |
+|---|---|
+| Decks, requests and sports goals | `decks.js` |
+| Screens and rules | `index.html` |
+| What Claude is told | `netlify/functions/make-deck.mjs` |
+
+Packs you write, edit or make with AI are saved in that browser only. In online games, the host's packs are shared with the room automatically.
 
 ## If something doesn't work
 
@@ -94,3 +109,15 @@ Packs you write or edit in the game are saved in that browser only. In online ga
 - **No ✨ options:** check that `ANTHROPIC_API_KEY` is set in Netlify and that you redeployed after adding it.
 - **"Couldn't make that deck":** check your Anthropic credit and spend limit. In Netlify, open **Logs → Functions → make-deck** to see the error.
 - **Online play stopped after a quiet week:** restore the Supabase project (see Step 1).
+
+## Tests
+
+The `tests` folder plays real games in Chrome with a pretend online service and a pretend Claude. It needs Python with Playwright, plus Node.
+
+```
+python3 tests/test_modes.py      # full games in every mode
+python3 tests/test_auction.py    # tough auction moments
+python3 tests/test_edges.py      # dropped phones, refreshes, slow voters
+python3 tests/test_offline.py    # opens without internet
+node tests/test_function.mjs     # the AI helper
+```
