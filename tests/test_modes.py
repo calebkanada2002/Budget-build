@@ -4,7 +4,7 @@ from harness import *
 def check_cards(r, ps, G, k):
     txts = [p.evaluate("[...document.querySelectorAll('.build .n')].map(e=>e.textContent).join('|')") for p in ps]
     r.check(len(set(txts)) == 1, f"round {k+1}: phones show different builds")
-    r.check(txts[0].count("|") == 5 * len(G["order"]) - 1, f"round {k+1}: {txts[0].count('|')+1} cards shown, expected {5*len(G['order'])}")
+    if G["mode"] != "live": r.check(txts[0].count("|") == 5 * len(G["order"]) - 1, f"round {k+1}: {txts[0].count('|')+1} cards shown, expected {5*len(G['order'])}")
 def game(pw, n, mode="draft", decider="all", blind=False, target=3, shots=False):
     r = Room(f"{mode}-{n}-{decider}", pw); AI["on"] = decider == "ai"
     ps = r.setup(n); h = ps[0]

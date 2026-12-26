@@ -330,6 +330,7 @@
   .soldcard small{color:var(--tag);font-weight:700;font-size:17px}.soldcard .lotname{margin:8px 0 12px}.soldcard p{margin:2px 0;max-width:34ch;line-height:1.35}
   .soldcard.intro .lotname{font-size:72px;color:var(--tag);margin:2px 0 8px}
   .soldcard.bin{background:var(--chip);border-color:var(--line);color:var(--ink)}.soldcard.bin small{color:var(--muted)}.soldcard.bin .lotname{text-decoration:line-through;opacity:.55}
+  .rpsvs{font-size:20px;font-weight:800;margin:0 0 4px}.rpsrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.rpsrow button{background:var(--tag);color:var(--tagink);border:2px solid transparent;border-radius:16px;padding:12px 4px;font-weight:700;font-size:15px}.rpsrow span{display:block;font-size:42px;line-height:1.15}.rpsrow button:disabled{opacity:.35}.rpsrow button.on{opacity:1;border-color:var(--ink)}.rpsbig{font-size:46px;margin:10px 0}
   .soldtag{display:inline-flex;gap:10px;align-items:baseline;background:var(--tag);color:var(--tagink);font-weight:700;font-size:20px;padding:9px 18px 9px 34px;clip-path:polygon(16px 0,100% 0,100% 100%,16px 100%,0 50%)}.soldtag b{font-size:26px;font-weight:800}
   .soldcard em{font-style:normal;font-weight:700;margin-top:12px}.soldcard em.steal{color:#8fe0b0}.soldcard em.splurge{color:#ffb3ae}
   .lboard{display:grid;gap:6px}.lb{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;transition:opacity .2s}
@@ -490,7 +491,7 @@ function howTo(){
       <li><b>The builds flip over.</b> Pitch yours, then everyone votes for the best one.</li>
       <li><b>First to 5 points wins.</b> Ties share the point.</li>
     </ol>
-    <p class="muted" style="margin:10px 0 0"><b>🔁 Draft:</b> take turns, and each price goes to one player.<br><b>🔨 Auction:</b> everyone gets the same money, one pick goes up at a time, and the highest bid takes it. You only get what you win, up to 5.<br><b>🤫 Secret bids:</b> everyone bids in secret, and the top bid gets the best item.</p>
+    <p class="muted" style="margin:10px 0 0"><b>🔁 Draft:</b> take turns, and each price goes to one player.<br><b>🔨 Auction:</b> everyone gets the same money, one pick goes up at a time, and the highest bid takes it. You only get what you win, up to 5. If nobody bids, two people play rock paper scissors and the loser takes it.<br><b>🤫 Secret bids:</b> everyone bids in secret, and the top bid gets the best item.</p>
   </details>`;
 }
 function home(){
@@ -2041,7 +2042,7 @@ function lotKey(g, L){ return `${g.round}|${L.n}`; }
 // The newest version of the auction: what the host saved, plus faster updates and this phone's own bid
 let _fast = null, _mineBid = null;
 function liveNow(g){
-  let L = g.live; const k = lotKey(g, L); if(L.fin || L.s >= STOPS) return L;
+  let L = g.live; const k = lotKey(g, L); if(L.fin || L.rps || L.s >= STOPS) return L;
   if(_fast && _fast.k === k && _fast.high > (L.high || 0)) L = Object.assign({}, L, {high: _fast.high, by: _fast.by, ends: _fast.ends, sent: _fast.sent});
   if(_mineBid && _mineBid.k === k && _mineBid.a > (L.high || 0) && Date.now() - _mineBid.t < 1600) L = Object.assign({}, L, {high: _mineBid.a, by: myId(), ends: Date.now() - (_skew || 0) + paceOf(g)[1] * 1000, mine: true});
   return L;
@@ -2067,12 +2068,14 @@ function liveNeedy(g, L, s){
 }
 // These sit in the player decks but aren't players, so they never go up for auction
 const NOT_PLAYERS = new Set(["Third-string catcher", "Backup who can't frame", "Bullpen catcher", "Utility guy", "Platoon DH", "Only hits singles", "Pinch-hit specialist", "Skulled chip", "Chips into the water", "Bogeys the last 3", "Hooks it left"]);
-// The running order: an even spread from stars to solid, and never the two joke prices at the bottom or a mystery
+// The running order: good picks (the $10 to $5 prices), a mid one now and then ($4, or $3 for real players), never a bad one or a mystery
 function liveQueue(n, seed, d){
-  const r = rng(seed), per = Math.min(n + 1, 8), used = new Set(), piles = [];
+  const r = rng(seed), per = Math.min(n + 1, 7), used = new Set(), piles = [], real = isRoster(d);
   for(let s = 0; s < STOPS; s++){
-    const ok = [0,1,2,3,4,5,6,7].filter(i => !NOT_PLAYERS.has(d.cats[s].o[i]) && !used.has(d.cats[s].o[i])), k = Math.min(per, ok.length), pile = [];
+    const fine = i => !NOT_PLAYERS.has(d.cats[s].o[i]) && !used.has(d.cats[s].o[i]), ok = [0,1,2,3,4,5].filter(fine), mids = (real ? [6,7] : [6]).filter(fine);
+    const mid = mids.length && (per > ok.length || r() < 0.4) ? 1 : 0, k = Math.min(per - mid, ok.length), pile = [];
     for(let b = 0; b < k; b++){ const lo = Math.floor(b * ok.length / k), hi = Math.floor((b + 1) * ok.length / k) - 1; pile.push(ok[lo + Math.floor(r() * (hi - lo + 1))]); }
+    if(mid) pile.push(mids[Math.floor(r() * mids.length)]);
     pile.forEach(i => used.add(d.cats[s].o[i])); piles.push(pile.sort(() => r() - 0.5));
   }
   // Mix the parts, taking from the fullest piles first so they stay even, and avoid the same part twice in a row
@@ -2093,7 +2096,7 @@ function dealOf(g, lot, p){
 
 /* ---- Bidding (every phone) ---- */
 let _highAt = 0, _highKey = "";
-function liveCanBid(g, L){ const me = myId(); return g.order.includes(me) && L.s < STOPS && !L.fin && liveNeedy(g, L, L.s).includes(me); }
+function liveCanBid(g, L){ const me = myId(); return g.order.includes(me) && L.s < STOPS && !L.fin && !L.rps && liveNeedy(g, L, L.s).includes(me); }
 function liveBid(amt){
   const g = game(); if(!isLiveAuc(g) || !g.live) return; const L = liveNow(g), me = myId(), k = lotKey(g, L);
   if(!liveCanBid(g, L) || L.by === me || Date.now() < liveOpens(L)) return;
@@ -2113,36 +2116,61 @@ function livePass(){
 function livePassed(g, L, id){ const pr = id === myId() ? myPres : presOf(id) || {}; return pr.ps === lotKey(g, L) || !!(_passes[lotKey(g, L)] && _passes[lotKey(g, L)].has(id)); }
 const _passes = {};
 
+/* ---- Rock paper scissors: when nobody bids ---- */
+const RPS_MS = 9000, RPS = [["✊", "Rock"], ["✋", "Paper"], ["✌️", "Scissors"]];
+const rpsKey = (g, L) => `${lotKey(g, L)}|${L.rps.r}`;
+function rpsThrow(c){ const g = game(); if(!g || !g.live || !g.live.rps) return; sfx("pop"); setPres({th: {k: rpsKey(g, g.live), c}}); }
+function rpsPick(g, L, id){ const t = (id === myId() ? myPres : presOf(id) || {}).th; return t && t.k === rpsKey(g, L) && [0,1,2].includes(t.c) ? t.c : null; }
+function hostRps(G, L, now){
+  const ids = L.rps.p.map(o => G.order[o]); let t = ids.map(id => rpsPick(G, L, id));
+  if(t.includes(null) && now < L.rps.end) return;
+  t = t.map(c => c === null ? Math.floor(Math.random() * 3) : c);   // too slow: a random throw
+  if(t[0] === t[1]){ liveSave(Object.assign({}, L, {rps: Object.assign({}, L.rps, {r: L.rps.r + 1, tie: t[0], end: now + RPS_MS}), sent: now})); return; }
+  const lost = (t[0] - t[1] + 3) % 3 === 1 ? 1 : 0;
+  hostSettle(G, ids[lost], 0, "rps", [L.rps.p[1 - lost], t[1 - lost], L.rps.p[lost], t[lost]]);
+}
+function rpsCard(g, L){
+  const ids = L.rps.p.map(o => g.order[o]), me = myId(), mine = ids.includes(me) && !(ME && ME.tv), pick = mine ? rpsPick(g, L, me) : null, other = ids.find(id => id !== me), end = L.rps.end + (_skew || 0);
+  return `<div class="lot rps"><div class="lothead"><span class="lotcat">Nobody wants</span><span class="muted">${L.n + 1} of ${L.q.length}</span></div><b class="lotname">${esc(lotText(g, lotAt(L, L.n)))}</b>
+    <p class="rpsvs">${ids.map(id => esc(nameOf(id))).join(" vs ")}</p><p class="lotnote">${L.rps.tie !== null ? `Tie! You both threw ${RPS[L.rps.tie][1].toLowerCase()}. Go again.` : "Rock paper scissors. Loser has to take it."}</p>
+    ${mine ? `<div class="rpsrow">${RPS.map((x, c) => `<button class="${pick === c ? "on" : ""}" ${pick !== null ? "disabled" : ""} onclick="rpsThrow(${c})"><span>${x[0]}</span>${x[1]}</button>`).join("")}</div>${pick !== null ? `<p class="lotnote">Waiting for ${esc(nameOf(other))}…</p>` : ""}` : `<div class="rpsbig">✊ ✋ ✌️</div>`}
+    <div class="lotclock"><i data-ends="${end}" data-len="${RPS_MS}" style="transform:scaleX(${Math.max(0, Math.min(1, (end - Date.now()) / RPS_MS)).toFixed(3)})"></i></div></div>`;
+}
+
 /* ---- The auctioneer (host's phone) ---- */
 function liveSave(L, more){ setPres({game: Object.assign({}, myPres.game, {live: L}, more || {})}); }
 function hostTakeBid(id, a, k){
   const G = myPres.game; if(!G || !isLiveAuc(G) || !G.live) return; const L = G.live, now = Date.now();
-  if(k !== lotKey(G, L) || L.s >= STOPS || L.fin || L.by === id || !Number.isInteger(a) || a <= (L.high || 0) || now < L.opens - 400) return;
+  if(k !== lotKey(G, L) || L.s >= STOPS || L.fin || L.rps || L.by === id || !Number.isInteger(a) || a <= (L.high || 0) || now < L.opens - 400) return;
   if(!liveNeedy(G, L, L.s).includes(id) || a > liveCash(G, id, L)) return;
   const next = Object.assign({}, L, {high: a, by: id, bids: (L.bids || 0) + 1, ends: now + paceOf(G)[1] * 1000, sent: now});
   if(R && R.emit) R.emit("high", {k, high: a, by: id, ends: next.ends, sent: now});
   liveSave(next);
 }
-function hostSettle(G, id, price, how){
+function hostSettle(G, id, price, how, duel){
   const L = G.live, now = Date.now(), w = id ? L.w.concat([[L.n, G.order.indexOf(id), price]]) : L.w, N = Object.assign({}, L, {w});
   let n = L.n + 1; while(n < L.q.length && !liveNeedy(G, N, lotAt(L, n).s).some(id => liveCash(G, id, N) > 0)) n++;   // skip what nobody left can buy
-  const fin = n >= L.q.length, hold = how === "sold" ? 2700 : 2400;
+  const fin = n >= L.q.length, hold = how === "sold" ? 2700 : how === "rps" ? 4200 : 2200;
   Object.keys(_passes).forEach(k => delete _passes[k]);
-  liveSave(Object.assign(N, {last: [L.n, id ? G.order.indexOf(id) : -1, price, how, L.bids || 0], n: fin ? L.n : n, s: fin ? L.s : lotAt(L, n).s, fin, high: 0, by: null, bids: 0, opens: now + hold, ends: now + hold + paceOf(G)[0] * 1000, sent: now}));
+  liveSave(Object.assign(N, {last: [L.n, id ? G.order.indexOf(id) : -1, price, how, L.bids || 0, duel || null], rps: null, n: fin ? L.n : n, s: fin ? L.s : lotAt(L, n).s, fin, high: 0, by: null, bids: 0, opens: now + hold, ends: now + hold + paceOf(G)[0] * 1000, sent: now}));
 }
 function hostLiveTick(){
   if(!iAmHost()) return; const G = myPres.game;
   if(!isLiveAuc(G) || !G.live || !G.live.q || G.live.s >= STOPS || !G.round) return;
   const L = G.live, now = Date.now(), k = lotKey(G, L);
-  if(L.hid !== myId()){ liveSave(Object.assign({}, L, {hid: myId(), opens: now, ends: now + paceOf(G)[0] * 1000, sent: now})); return; }   // took over from another host: restart the clock on this phone's time
+  if(L.hid !== myId()){ liveSave(Object.assign({}, L, {hid: myId(), rps: L.rps ? Object.assign({}, L.rps, {end: now + RPS_MS}) : null, opens: now, ends: now + paceOf(G)[0] * 1000, sent: now})); return; }   // took over from another host: restart the clock on this phone's time
   if(L.fin){ if(now >= L.opens) liveSave(Object.assign({}, L, {s: STOPS})); return; }
+  if(L.rps){ hostRps(G, L, now); return; }
   if(now < L.opens) return;
   peersNow().forEach(p => { const o = p.presence.ob; if(o && o.k === k) hostTakeBid(p.peer, o.a, k); });
   if(myPres.game.live !== L) return;
   const need = liveNeedy(G, L, L.s), chasing = need.filter(id => id !== L.by && isLive(id) && !isOut(G, id) && liveCash(G, id, L) > (L.high || 0) && !livePassed(G, L, id));
   if(chasing.length ? now < L.ends + 350 : now < Math.max(L.opens, L.sent || 0) + 900) return;   // a little grace for bids still in the air
   if(L.by){ hostSettle(G, L.by, L.high, "sold"); return; }
-  hostSettle(G, null, 0, "bin");   // no bids: nobody gets it
+  // Nobody wants it: two people play rock paper scissors, and the loser has to take it. The ones with the fewest picks go first.
+  const has = id => liveWon(G, L).filter(w => w.id === id).length, two = need.filter(id => isLive(id) && !isOut(G, id)).sort((a, b) => has(a) - has(b) || hashNum(k + a) - hashNum(k + b)).slice(0, 2);
+  if(two.length < 2){ hostSettle(G, null, 0, "bin"); return; }
+  liveSave(Object.assign({}, L, {rps: {p: two.map(id => G.order.indexOf(id)), r: 1, tie: null, end: now + RPS_MS}, sent: now}));
 }
 setInterval(() => { if(R) hostLiveTick(); }, 200);
 setInterval(() => {
@@ -2180,16 +2208,17 @@ setInterval(() => {
 }, 100);
 
 /* ---- Sounds and the talking auctioneer ---- */
-let _liveSeen = {n: -1, key: "", high: 0};
+let _rpsSeen = "", _liveSeen = {n: -1, key: "", high: 0};
 function liveSounds(g){
   if(!isLiveAuc(g) || !g.live || !g.live.q) return;
   listenBids();
   const L = liveNow(g), me = myId(), last = L.last ? `${g.round}|${L.last[0]}` : `${g.round}|`;
   if(_liveSeen.key && last !== _liveSeen.key && L.last){
     const [n, o, p, how] = L.last, id = g.order[o]; sfx(how === "bin" ? "timeup" : "gavel");
-    if(id === me && !(ME && ME.tv)){ buzz(); setTimeout(() => sfx("great"), 160); }
+    if(id === me && !(ME && ME.tv)){ buzz(); setTimeout(() => sfx(how === "rps" ? "bad" : "great"), 160); }
     liveCall("sold", g, L);
   }
+  if(L.rps){ const rk = rpsKey(g, L); if(rk !== _rpsSeen){ _rpsSeen = rk; sfx("spin"); if(L.rps.p.some(o => g.order[o] === me) && !(ME && ME.tv)) buzz(); liveCall("rps", g, L); } }
   const hk = lotKey(g, L);
   if(L.high && (hk !== _highKey || L.high !== _liveSeen.high)){ if(L.by !== me){ _highAt = Date.now(); sfx("bid", L.high / gBudget()); if(_liveSeen.by === me && _highKey === hk && !(ME && ME.tv)) buzz(); } liveCall("bid", g, L); }
   _highKey = hk; _liveSeen = {key: last, high: L.high || 0, by: L.by};
@@ -2200,7 +2229,7 @@ function liveCall(what, g, L){
   const tv = peersNow().some(p => p.presence.tv); if(tv ? !(ME && ME.tv) : !iAmHost()) return;
   const plain = id => String((presOf(id) || {}).name || "").slice(0, 20), l = L.last, lot = lotAt(L, L.n);
   const say = what === "up" ? lotText(g, lot) : what === "bid" ? `${L.high} dollars` : what === "once" ? "Going once" : what === "twice" ? "Going twice"
-    : l[3] === "bin" ? "No bids. Next!" : `Sold! To ${plain(g.order[l[1]])}, for ${l[2]} dollars`;
+    : what === "rps" ? "Nobody wants it. Rock, paper, scissors!" : l[3] === "bin" ? "No bids. Next!" : l[3] === "rps" ? `${plain(g.order[l[1]])} has to take it` : `Sold! To ${plain(g.order[l[1]])}, for ${l[2]} dollars`;
   try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(say); u.rate = 1.2; u.pitch = 1; speechSynthesis.speak(u); } catch(e){}
 }
 
@@ -2208,10 +2237,10 @@ function liveCall(what, g, L){
 const catEmoji = n => String(n).split(" ")[0];
 function soldCard(g, L, d){
   if(!L.last){ return `<div class="lot soldcard intro"><small>Everyone has</small><b class="lotname">$${gBudget()}</b><p>${L.q.length} ${lotWord(d, 9)} are coming up. Win up to ${STOPS}. You only get the ones you win.</p></div>`; }
-  const [n, o, p, how, bids] = L.last, lot = lotAt(L, n), id = o >= 0 ? g.order[o] : null, deal = how === "sold" ? dealOf(g, lot, p) : "";
-  return animWrap(`sold|${ME.code}|${g.round}|${n}`, "a-stamp", `<div class="lot soldcard ${how}"><small>${how === "bin" ? "No bids" : "Sold"}</small>
+  const [n, o, p, how, bids, duel] = L.last, lot = lotAt(L, n), id = o >= 0 ? g.order[o] : null, deal = how === "sold" ? dealOf(g, lot, p) : "";
+  return animWrap(`sold|${ME.code}|${g.round}|${n}`, "a-stamp", `<div class="lot soldcard ${how}"><small>${how === "bin" ? "No bids" : how === "rps" ? `${RPS[duel[1]][0]} beats ${RPS[duel[3]][0]}` : "Sold"}</small>
     <b class="lotname">${esc(lotText(g, lot))}</b>
-    ${how === "bin" ? `<p>Nobody gets it.</p>` : `<span class="soldtag">${esc(nameOf(id))} <b>$${p}</b></span>${deal ? `<em class="${deal}">${deal === "steal" ? "What a steal" : "Big splurge"}</em>` : ""}`}</div>`, 500);
+    ${how === "bin" ? `<p>Nobody gets it.</p>` : how === "rps" ? `<p><b>${esc(nameOf(g.order[duel[0]]))}</b> won. <b>${esc(nameOf(id))}</b> has to take it, for free.</p>` : `<span class="soldtag">${esc(nameOf(id))} <b>$${p}</b></span>${deal ? `<em class="${deal}">${deal === "steal" ? "What a steal" : "Big splurge"}</em>` : ""}`}</div>`, 500);
 }
 function lotCard(g, L, d, big){
   const lot = lotAt(L, L.n), c = d.cats[lot.s], len = (L.by ? paceOf(g)[1] : paceOf(g)[0]) * 1000, ends = liveEnds(L);
@@ -2223,6 +2252,7 @@ function lotCard(g, L, d, big){
 function liveBody(g, d, inRound){
   const L = liveNow(g), me = myId();
   if(Date.now() < liveOpens(L)) return soldCard(g, L, d) + liveBoard(g, L, d);
+  if(L.rps) return rpsCard(g, L) + liveBoard(g, L, d);
   const cash = inRound ? liveCash(g, me, L) : 0, high = L.high || 0, can = inRound && liveCanBid(g, L), passed = can && livePassed(g, L, me), got = inRound && !can ? liveWon(g, L).filter(w => w.id === me) : [], had = got.find(w => w.s === L.s);
   let act = "";
   if(can && L.by === me) act = `<p class="lotnote good">You're winning. Hold on…</p>`;
@@ -2249,14 +2279,14 @@ function liveBar(g, d){
 }
 function liveTV(g, d, top, req){
   const L = liveNow(g), up = Date.now() >= liveOpens(L), won = liveWon(g, L);
-  return top + `<div class="aucreq">${req}</div><div class="tvauc"><div class="tvlot">${up ? `<div class="lot">${lotCard(g, L, d)}</div>` : soldCard(g, L, d)}</div>
+  return top + `<div class="aucreq">${req}</div><div class="tvauc"><div class="tvlot">${!up ? soldCard(g, L, d) : L.rps ? rpsCard(g, L) : `<div class="lot">${lotCard(g, L, d)}</div>`}</div>
     <div class="tvteams ${g.order.length > 4 ? "many" : ""}">${g.order.map(id => { const mine = won.filter(w => w.id === id);
       return `<div class="tvteam ${up && L.by === id ? "top" : ""}"><div class="tt"><b>${esc(nameOf(id))}</b><span>$${liveCash(g, id, L)}</span></div>${[0,1,2,3,4].map(i => { const w = mine[i]; return `<div class="ts ${w ? "" : "open"}"><span>${w ? (isRoster(d) ? "" : esc(catEmoji(d.cats[w.s].n)) + " ") + esc(lotText(g, w)) : "–"}</span>${w ? `<em>$${w.p}</em>` : ""}</div>`; }).join("")}</div>`; }).join("")}</div></div>`;
 }
 // The best and worst buys, shown above the finished teams
 function dealLine(g){
   if(!isLiveAuc(g) || !g.live || !g.live.q) return "";
-  const worth = w => gBudget() * (10 - w.i) / 27.5, buys = liveWon(g); if(!buys.length) return "";
+  const worth = w => gBudget() * (10 - w.i) / 27.5, buys = liveWon(g).filter(w => w.p > 0); if(!buys.length) return "";
   const steal = buys.slice().sort((a, b) => (worth(b) - b.p) - (worth(a) - a.p))[0], big = buys.slice().sort((a, b) => b.p - a.p)[0];
   const card = (t, w) => `<div><small>${t}</small><b>${esc(lotText(g, w))}</b><span>${esc(nameOf(w.id))} paid $${w.p}</span></div>`;
   return `<div class="deals">${worth(steal) > steal.p ? card("Best steal", steal) : ""}${card("Biggest buy", big)}</div>`;
