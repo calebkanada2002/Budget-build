@@ -20,9 +20,9 @@ def realtime(pw):
     r.check("Your bid" in ps[1].inner_text(".lot"), "my bid isn't shown right away"); r.check(high(ps[2])[0] == 1, "bid took over 300ms to reach the others")
     ps[2].wait_for_timeout(3000); ps[2].locator(".bids .pbtn").nth(1).click(); r.wait(2900); r.check(not r.g()["live"]["last"], "a late bid didn't restart the clock")
     ps[0].wait_for_function("document.querySelector('.lvt')&&/Going once/.test(document.querySelector('.lvt').textContent)", timeout=4000); ps[0].wait_for_function("document.querySelector('.lvt')&&/Going twice/.test(document.querySelector('.lvt').textContent)", timeout=2500)
-    ps[0].wait_for_function("game().live.last", timeout=4000); L = r.g()["live"]; r.check(L["last"][2] == 6 and L["last"][3] == "sold", f"wrong sale {L['last']}"); r.wait(400)
-    for p in ps: r.check("$6" in p.inner_text(".soldcard"), f"{p.who} doesn't see who won")
-    r.check("$94 left" in ps[2].inner_text(".bar"), "money not taken off"); r.close()
+    ps[0].wait_for_function("game().live.last", timeout=4000); L = r.g()["live"]; r.check(L["last"][2] == 3 and L["last"][3] == "sold", f"wrong sale {L['last']}"); r.wait(400)
+    for p in ps: r.check("$3" in p.inner_text(".soldcard"), f"{p.who} doesn't see who won")
+    r.check("$22 left" in ps[2].inner_text(".bar"), "money not taken off"); r.close()
 def passes(pw):
     r, ps = open_room(pw, "passes", 3); up(r); t = time.time(); ps[1].locator(".bids .pbtn").first.click(); r.wait(300); [ps[i].locator(".passbtn").click() for i in (0, 2)]
     ps[0].wait_for_function("game().live.last", timeout=4000); r.check(time.time() - t < 4, "doesn't sell early when everyone else is out"); r.check(r.g()["live"]["last"][3] == "sold", "not sold")
@@ -31,7 +31,7 @@ def passes(pw):
         if p.locator(".passbtn").count(): p.locator(".passbtn").click()
     ps[0].wait_for_function(f"game().live.n!=={n}", timeout=4000); r.check(r.g()["live"]["last"][3] == "bin", "a pick nobody wants should go in the bin"); r.close()
 def broke(pw):
-    r, ps = open_room(pw, "broke", 2); up(r); b = ps[1].locator(".allin"); b.click(); r.check("Sure?" in b.inner_text(), "all in needs a second tap"); b.click(); r.wait(500); r.check(high(ps[0])[0] == 100, "all in didn't go through")
+    r, ps = open_room(pw, "broke", 2); up(r); b = ps[1].locator(".allin"); b.click(); r.check("Sure?" in b.inner_text(), "all in needs a second tap"); b.click(); r.wait(500); r.check(high(ps[0])[0] == 25, "all in didn't go through")
     ps[0].wait_for_function("game().live.last", timeout=3500); r.live(); r.check(r.g()["live"]["s"] == 5, "auction stuck after someone went broke"); r.wait(400)
     r.check("Biggest buy" in ps[0].inner_text("#app"), "no deals line"); r.vote(); r.wait(400); r.check(r.g()["scoredRound"] == 1, "not scored"); r.close()
 def silent(pw):

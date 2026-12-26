@@ -1330,7 +1330,7 @@ async function joinRoom(code, name, host, tv, restore){
   myPres = restore ? Object.assign({name, round:0, picks:[], flipped:[], vote:null}, restore) : {name, round:0, picks:[], flipped:[], vote:null};
   if(tv) myPres.tv = true; else myPres.emoji = SET.emoji;
   const hostDeck = DECKS[lsGet("bb-hostdeck")] ? lsGet("bb-hostdeck") : "pizza";
-  if(host) myPres.game = {deck:hostDeck, src:hostDeck, request:"", judge:null, order:[], round:0, base:0, scores:{}, wins:{}, awardCount:{}, history:[], scoredRound:0, winner:null, timer:SET.timer, target:SET.target, mode:(lsGet("bb-mode")||"draft"), cash:+lsGet("bb-cash")||100, pace:lsGet("bb-pace") === "" ? 1 : +lsGet("bb-pace"), voice:lsGet("bb-voice") === "1", useJudge:lsGet("bb-judge")==="1", aiJudge:lsGet("bb-judge")==="ai", blind:lsGet("bb-blind")==="1", bonus:lsGet("bb-bonus")!=="0", hostAt:Date.now(), gameNo:0};
+  if(host) myPres.game = {deck:hostDeck, src:hostDeck, request:"", judge:null, order:[], round:0, base:0, scores:{}, wins:{}, awardCount:{}, history:[], scoredRound:0, winner:null, timer:SET.timer, target:SET.target, mode:(lsGet("bb-mode")||"draft"), cash:+lsGet("bb-money")||25, pace:lsGet("bb-pace") === "" ? 1 : +lsGet("bb-pace"), voice:lsGet("bb-voice") === "1", useJudge:lsGet("bb-judge")==="1", aiJudge:lsGet("bb-judge")==="ai", blind:lsGet("bb-blind")==="1", bonus:lsGet("bb-bonus")!=="0", hostAt:Date.now(), gameNo:0};
   if(!tv) lsSet("bb-lastroom", JSON.stringify({code, at: Date.now()}));
   if(INVITE){ INVITE = ""; try { history.replaceState(null, "", location.pathname); } catch(e){} }
   R.presence(myPres).catch(()=>{});
@@ -2027,11 +2027,11 @@ function revealOrder(g){ return blindOn(g) ? g.order.slice().sort((a, b) => blin
 // raises the price until the clock runs out. Each builder ends up with exactly one item per spot.
 //   g.live = {q: ["spot.item", …] the running order, n: the lot that's up, high, by, opens, ends, w: [[lot, builder, price]…], last, s}
 //   s is the current spot, and becomes STOPS when everything is sold.
-const CASH = [50, 100, 200], PACE = [[7, 4], [10, 6], [15, 9]];   // [seconds to open the bidding, seconds after each bid]
+const CASH = [25, 50, 100], PACE = [[7, 4], [10, 6], [15, 9]];   // [seconds to open the bidding, seconds after each bid]
 function isLiveAuc(g){ return g && g.mode === "live"; }
-function cashOf(g){ return (g && g.cash) || 100; }
+function cashOf(g){ return (g && g.cash) || 25; }
 function paceOf(g){ return PACE[g && PACE[g.pace] ? g.pace : 1]; }
-function bumps(g){ const c = cashOf(g); return c <= 50 ? [1, 3, 5] : c <= 100 ? [1, 5, 10] : [1, 10, 25]; }
+function bumps(g){ const c = cashOf(g); return c <= 25 ? [1, 2, 3] : c <= 50 ? [1, 3, 5] : [1, 5, 10]; }
 function lotKey(g, L){ return `${g.round}|${L.n}`; }
 // The newest version of the auction: what the host saved, plus faster updates and this phone's own bid
 let _fast = null, _mineBid = null;
@@ -2253,7 +2253,7 @@ function dealLine(g){
   const card = (t, w) => `<div><small>${t}</small><b>${esc(lotText(g, w))}</b><span>${esc(nameOf(w.id))} paid $${w.p}</span></div>`;
   return `<div class="deals">${worth(steal) > steal.p ? card("Best steal", steal) : ""}${card("Biggest buy", big)}</div>`;
 }
-function hostCash(v){ lsSet("bb-cash", v); setPres({game: Object.assign({}, myPres.game, {cash: v})}); }
+function hostCash(v){ lsSet("bb-money", v); setPres({game: Object.assign({}, myPres.game, {cash: v})}); }
 function hostPace(v){ lsSet("bb-pace", v); setPres({game: Object.assign({}, myPres.game, {pace: v})}); }
 function hostVoice(){ const v = !(myPres.game || {}).voice; lsSet("bb-voice", v ? "1" : ""); setPres({game: Object.assign({}, myPres.game, {voice: v})}); if(v && typeof speechSynthesis !== "undefined") try { speechSynthesis.speak(new SpeechSynthesisUtterance("Let's start the bidding")); } catch(e){} }
 function aucSettings(g){

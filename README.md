@@ -86,7 +86,7 @@ The ✨ and 🏠 Home Team options now appear in the game.
 **Three ways to play** (the host picks in the lobby):
 
 - **🔁 Draft:** take turns claiming prices, $1 to $10. Each price goes to one player.
-- **🔨 Auction:** everyone gets the same money ($50, $100 or $200). One pick goes up at a time, and the highest bid takes it. Fill all 5 spots. If nobody bids, it goes in the bin, or the player with the most money gets stuck with it.
+- **🔨 Auction:** everyone gets the same money ($25, $50 or $100). One pick goes up at a time, and the highest bid takes it. Fill all 5 spots. If nobody bids, it goes in the bin, or the player with the most money gets stuck with it.
 - **🤫 Secret bids:** everyone bids in secret at each stop, and the top bid gets the best item.
 
 **Who picks the winner:** everyone votes, one player judges, or 🤖 Claude judges.
