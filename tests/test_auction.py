@@ -26,21 +26,18 @@ def realtime(pw):
 def passes(pw):
     r, ps = open_room(pw, "passes", 3); up(r); t = time.time(); ps[1].locator(".bids .pbtn").first.click(); r.wait(300); [ps[i].locator(".passbtn").click() for i in (0, 2)]
     ps[0].wait_for_function("game().live.last", timeout=4000); r.check(time.time() - t < 4, "doesn't sell early when everyone else is out"); r.check(r.g()["live"]["last"][3] == "sold", "not sold")
-    up(r); n = r.g()["live"]["n"]; t = time.time()
-    for p in ps:
-        if p.locator(".passbtn").count(): p.locator(".passbtn").click()
-    ps[0].wait_for_function("!!game().live.rps", timeout=4000); r.wait(400); L = r.g()["live"]; duo = [r.ids()[r.g()["order"][o]] for o in L["rps"]["p"]]; r.shot(duo[0], "duel")
-    for p in ps: r.check(p.locator(".rpsrow button").count() == (3 if p in duo else 0), "wrong people got the buttons")
-    [p.locator(".rpsrow button").nth(1).click() for p in duo]; ps[0].wait_for_function("game().live.rps&&game().live.rps.r===2", timeout=3000); r.wait(300); r.check("Tie" in duo[0].inner_text(".rps"), "tie not shown")
-    duo[0].locator(".rpsrow button").nth(0).click(); duo[1].locator(".rpsrow button").nth(1).click(); ps[0].wait_for_function(f"game().live.n!=={n}", timeout=3000); r.wait(500); r.shot(duo[0], "lost"); L = r.g()["live"]
-    r.check(L["last"][3] == "rps" and r.ids()[r.g()["order"][L["last"][1]]] == duo[0], "rock should lose to paper"); r.check(L["w"][-1][2] == 0, "the loser was charged"); r.check(all("has to take it" in p.inner_text(".soldcard") for p in ps), "result not shown to everyone")
-    up(r); n = r.g()["live"]["n"]; [p.locator(".passbtn").click() for p in ps]; ps[0].wait_for_function(f"game().live.n!=={n}", timeout=4000); r.check(r.g()["live"]["last"][3] == "bin", "rock paper scissors twice in a row"); r.close()
+    got = []
+    for k in range(4):
+        up(r); L = r.g()["live"]; n = L["n"]; who = ps[0].evaluate("arrowId(game(),game().live)"); r.check(all(p.locator(".lb").filter(has_text="➡️").count() == 1 for p in ps), "arrow not shown")
+        [p.locator(".passbtn").click() for p in ps]; ps[0].wait_for_function(f"game().live.n!=={n}", timeout=4000); L = r.g()["live"]; r.check(L["last"][3] == "arrow" and r.g()["order"][L["last"][1]] == who and L["last"][2] == 0, f"arrow gave it to the wrong person {L['last']}"); got.append(who); r.wait(300)
+        if k == 0: r.shot(ps[1], "arrow"); r.check(all("Possession arrow" in p.inner_text(".soldcard") for p in ps), "arrow result not shown")
+    r.check(len(set(got[:3])) == 3 and got[3] == got[0], "the arrow doesn't take turns"); r.close()
 def broke(pw):
     r, ps = open_room(pw, "broke", 2); up(r); b = ps[1].locator(".allin"); b.click(); r.check("Sure?" in b.inner_text(), "all in needs a second tap"); b.click(); r.wait(500); r.check(high(ps[0])[0] == 25, "all in didn't go through")
     ps[0].wait_for_function("game().live.last", timeout=3500); r.live(); r.check(r.g()["live"]["s"] == 5, "auction stuck after someone went broke"); r.wait(400)
     r.check("Biggest buy" in ps[0].inner_text("#app"), "no deals line"); r.vote(); r.wait(400); r.check(r.g()["scoredRound"] == 1, "not scored"); r.close()
 def silent(pw):
-    r, ps = open_room(pw, "silent", 3); r.live(style="silent"); G = r.g(); r.check(all(w[2] == 0 for w in G["live"]["w"]), "charged for losing rock paper scissors"); r.check(len(G["live"]["w"]) <= 2, f"{len(G['live']['w'])} games of rock paper scissors in one auction"); r.close()
+    r, ps = open_room(pw, "silent", 3); r.live(style="silent"); G = r.g(); r.check(all(w[2] == 0 for w in G["live"]["w"]), "charged for a free player"); r.close()
 def lost_bid(pw):
     r, ps = open_room(pw, "lost-bid", 3); up(r); ps[1].evaluate("R.emit=()=>{}"); ps[1].evaluate("liveBid(12)"); r.wait(2300); r.check(all(high(p)[0] == 12 for p in ps), f"a bid was lost: {[high(p) for p in ps]}")
     ps[0].evaluate("R.emit=()=>{}"); ps[2].evaluate("liveBid(20)"); r.wait(1300); r.check(all(high(p)[0] == 20 for p in ps), f"the price didn't reach everyone: {[high(p) for p in ps]}"); r.close()

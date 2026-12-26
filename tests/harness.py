@@ -99,7 +99,6 @@ class Room:
                     p = ps[(k + j) % len(ps)]
                     p.evaluate("(()=>{const g=game();if(!g.live||g.live.s>=5)return;const L=liveNow(g),me=myId();if(liveCanBid(g,L)&&L.by!==me)liveBid(Math.min(liveCash(g,me,L),(L.high||0)+%d))})()" % [1, 5, 10, 3][(k + j) % 4]); self.wait(330)
             self.hostp.evaluate("(()=>{const L=myPres.game.live;liveSave(Object.assign({},L,{ends:Date.now()-900}));hostLiveTick()})()"); self.wait(60)
-            self.hostp.evaluate("(()=>{for(let i=0;i<30&&myPres.game.live.rps;i++){const L=myPres.game.live;liveSave(Object.assign({},L,{rps:Object.assign({},L.rps,{end:0})}));hostLiveTick()}})()"); self.wait(60)
         self.bug("live auction never finished"); return False
     def live_check(self):
         """Nobody has more than 5 items, nobody overspent, nothing was sold twice, and every phone agrees."""
