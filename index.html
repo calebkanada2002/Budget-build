@@ -491,7 +491,7 @@ function howTo(){
       <li><b>The builds flip over.</b> Pitch yours, then everyone votes for the best one.</li>
       <li><b>First to 5 points wins.</b> Ties share the point.</li>
     </ol>
-    <p class="muted" style="margin:10px 0 0"><b>🔁 Draft:</b> take turns, and each price goes to one player.<br><b>🔨 Auction:</b> everyone gets the same money, one pick goes up at a time, and the highest bid takes it. You only get what you win, up to 5. If nobody bids, two people play rock paper scissors and the loser takes it.<br><b>🤫 Secret bids:</b> everyone bids in secret, and the top bid gets the best item.</p>
+    <p class="muted" style="margin:10px 0 0"><b>🔁 Draft:</b> take turns, and each price goes to one player.<br><b>🔨 Auction:</b> everyone gets the same money, one pick goes up at a time, and the highest bid takes it. You only get what you win, up to 5. If nobody bids, two people may have to play rock paper scissors, and the loser takes it.<br><b>🤫 Secret bids:</b> everyone bids in secret, and the top bid gets the best item.</p>
   </details>`;
 }
 function home(){
@@ -1244,7 +1244,7 @@ function mysteryOutcome(g, id, ci){
 function itemText(g, id, ci, pk){
   if(pk.l) return {text:"Leftover scraps from the bottom of the bin", good:false, leftover:true};
   if(pk.m) return mysteryOutcome(g, id, ci);
-  return {text: playDeck(g).cats[pk.s === undefined ? ci : pk.s].o[10 - pk.t]};
+  return {text: pk.s === undefined ? playDeck(g).cats[ci].o[10 - pk.t] : lotText(g, {s: pk.s, i: 10 - pk.t, v: pk.v || 0})};
 }
 // The label next to an item ("🧀 Cheese"). Auctioned players don't have one.
 function partOf(d, ci, pk){ return pk.s === undefined ? d.cats[ci].n : isRoster(d) ? "" : d.cats[pk.s].n; }
@@ -2047,12 +2047,12 @@ function liveNow(g){
   if(_mineBid && _mineBid.k === k && _mineBid.a > (L.high || 0) && Date.now() - _mineBid.t < 1600) L = Object.assign({}, L, {high: _mineBid.a, by: myId(), ends: Date.now() - (_skew || 0) + paceOf(g)[1] * 1000, mine: true});
   return L;
 }
-function lotAt(L, n){ const [s, i] = String(L.q[n] || "0.0").split("."); return {n, s: +s, i: +i}; }
+function lotAt(L, n){ const [s, i, v] = String(L.q[n] || "0.0.0").split("."); return {n, s: +s, i: +i, v: +v || 0}; }
 function liveWon(g, L){ return ((L || g.live).w || []).map(([n, o, p]) => Object.assign(lotAt(L || g.live, n), {id: g.order[o], p})); }
 function liveAll(g){
   const out = {}; g.order.forEach(id => out[id] = []);
   if(!g.live || !g.live.q) return out;
-  liveWon(g).forEach(w => { if(out[w.id]) out[w.id].push({t: 10 - w.i, s: w.s, bid: w.p}); });
+  liveWon(g).forEach(w => { if(out[w.id]) out[w.id].push({t: 10 - w.i, s: w.s, v: w.v, bid: w.p}); });
   return out;
 }
 function liveSpent(g, id, L){ return liveWon(g, L).reduce((t, w) => t + (w.id === id ? w.p : 0), 0); }
@@ -2068,15 +2068,17 @@ function liveNeedy(g, L, s){
 }
 // These sit in the player decks but aren't players, so they never go up for auction
 const NOT_PLAYERS = new Set(["Third-string catcher", "Backup who can't frame", "Bullpen catcher", "Utility guy", "Platoon DH", "Only hits singles", "Pinch-hit specialist", "Skulled chip", "Chips into the water", "Bogeys the last 3", "Hooks it left"]);
-// The running order: good picks (the $10 to $5 prices), a mid one now and then ($4, or $3 for real players), never a bad one or a mystery
+// The running order: stars (the $10 to $7 prices), plus one or two mid ones ($6 or $5) in the whole auction. Never bad, never a mystery.
 function liveQueue(n, seed, d){
-  const r = rng(seed), per = Math.min(n + 1, 7), used = new Set(), piles = [], real = isRoster(d);
+  const r = rng(seed), per = Math.min(n + 1, 7), used = new Set(), piles = [], midAt = [0,1,2,3,4].sort(() => r() - 0.5).slice(0, n > 4 ? 2 : 1);
   for(let s = 0; s < STOPS; s++){
-    const fine = i => !NOT_PLAYERS.has(d.cats[s].o[i]) && !used.has(d.cats[s].o[i]), ok = [0,1,2,3,4,5].filter(fine), mids = (real ? [6,7] : [6]).filter(fine);
-    const mid = mids.length && (per > ok.length || r() < 0.4) ? 1 : 0, k = Math.min(per - mid, ok.length), pile = [];
-    for(let b = 0; b < k; b++){ const lo = Math.floor(b * ok.length / k), hi = Math.floor((b + 1) * ok.length / k) - 1; pile.push(ok[lo + Math.floor(r() * (hi - lo + 1))]); }
-    if(mid) pile.push(mids[Math.floor(r() * mids.length)]);
-    pile.forEach(i => used.add(d.cats[s].o[i])); piles.push(pile.sort(() => r() - 0.5));
+    const from = tiers => tiers.flatMap(i => optsAt(d.cats[s], i).map((x, v) => ({i, v, x}))).filter(o => !NOT_PLAYERS.has(o.x) && !used.has(o.x));
+    const pile = [], add = o => { if(o && !used.has(o.x)){ used.add(o.x); pile.push(`${o.i}.${o.v}`); } };
+    if(midAt.includes(s)){ const m = from([4, 5]); add(m[Math.floor(r() * m.length)]); }
+    let top = from([0, 1, 2, 3]), more = 4; while(top.length < per && more < 6) top = top.concat(from([more++]));   // decks without extra options go a little lower
+    top = top.sort((a, b) => a.i - b.i); const k = Math.min(per - pile.length, top.length);
+    for(let b = 0; b < k; b++){ const lo = Math.floor(b * top.length / k), hi = Math.floor((b + 1) * top.length / k) - 1; add(top[lo + Math.floor(r() * (hi - lo + 1))]); }
+    piles.push(pile.sort(() => r() - 0.5));
   }
   // Mix the parts, taking from the fullest piles first so they stay even, and avoid the same part twice in a row
   const q = []; let last = -1;
@@ -2086,8 +2088,10 @@ function liveQueue(n, seed, d){
   }
   return q;
 }
-function liveStart(n, round){ const now = Date.now(), q = liveQueue(n, `${ME.code}|${round}|${now}`, playDeck(Object.assign({}, myPres.game, {round}))); return {q, n: 0, s: +q[0].split(".")[0], high: 0, by: null, opens: now + 2600, ends: now + 2600 + paceOf(myPres.game)[0] * 1000, sent: now, w: [], last: null, hid: myId()}; }
-function lotText(g, lot){ return playDeck(g).cats[lot.s].o[lot.i]; }
+function liveStart(n, round){ const now = Date.now(), q = liveQueue(n, `${ME.code}|${round}|${now}`, deckOf(myPres.game)); return {q, n: 0, s: +q[0].split(".")[0], high: 0, by: null, opens: now + 2600, ends: now + 2600 + paceOf(myPres.game)[0] * 1000, sent: now, w: [], last: null, hid: myId()}; }
+// Every price has up to 4 different options, and the auction can use them all
+function optsAt(c, i){ return [c.o[i]].concat((c.a && c.a[i]) || []).filter(Boolean); }
+function lotText(g, lot){ const o = optsAt(deckOf(g).cats[lot.s], lot.i); return o[lot.v] || o[0]; }
 // Was it a good price? An even split of everyone's money makes a top item worth about a third of your cash.
 function dealOf(g, lot, p){
   const worth = gBudget() * (10 - lot.i) / 27.5, c = gBudget();
@@ -2150,7 +2154,7 @@ function hostTakeBid(id, a, k){
 function hostSettle(G, id, price, how, duel){
   const L = G.live, now = Date.now(), w = id ? L.w.concat([[L.n, G.order.indexOf(id), price]]) : L.w, N = Object.assign({}, L, {w});
   let n = L.n + 1; while(n < L.q.length && !liveNeedy(G, N, lotAt(L, n).s).some(id => liveCash(G, id, N) > 0)) n++;   // skip what nobody left can buy
-  const fin = n >= L.q.length, hold = how === "sold" ? 2700 : how === "rps" ? 4200 : 2200;
+  const fin = n >= L.q.length, hold = how === "sold" ? 2700 : how === "rps" ? 4000 : 1500;
   Object.keys(_passes).forEach(k => delete _passes[k]);
   liveSave(Object.assign(N, {last: [L.n, id ? G.order.indexOf(id) : -1, price, how, L.bids || 0, duel || null], rps: null, n: fin ? L.n : n, s: fin ? L.s : lotAt(L, n).s, fin, high: 0, by: null, bids: 0, opens: now + hold, ends: now + hold + paceOf(G)[0] * 1000, sent: now}));
 }
@@ -2169,8 +2173,10 @@ function hostLiveTick(){
   if(L.by){ hostSettle(G, L.by, L.high, "sold"); return; }
   // Nobody wants it: two people play rock paper scissors, and the loser has to take it. The ones with the fewest picks go first.
   const has = id => liveWon(G, L).filter(w => w.id === id).length, two = need.filter(id => isLive(id) && !isOut(G, id)).sort((a, b) => has(a) - has(b) || hashNum(k + a) - hashNum(k + b)).slice(0, 2);
-  if(two.length < 2){ hostSettle(G, null, 0, "bin"); return; }
-  liveSave(Object.assign({}, L, {rps: {p: two.map(id => G.order.indexOf(id)), r: 1, tie: null, end: now + RPS_MS}, sent: now}));
+  // A treat, not a chore: at most 2 games an auction, never two in a row, and only between people who could have bid
+  const games = L.duels || 0, rest = L.last && L.last[3] === "rps";
+  if(two.length < 2 || games >= 2 || rest || two.some(id => liveCash(G, id, L) < 1)){ hostSettle(G, null, 0, "bin"); return; }
+  liveSave(Object.assign({}, L, {rps: {p: two.map(id => G.order.indexOf(id)), r: 1, tie: null, end: now + RPS_MS}, duels: games + 1, sent: now}));
 }
 setInterval(() => { if(R) hostLiveTick(); }, 200);
 setInterval(() => {

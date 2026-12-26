@@ -86,7 +86,7 @@ The ✨ and 🏠 Home Team options now appear in the game.
 **Three ways to play** (the host picks in the lobby):
 
 - **🔁 Draft:** take turns claiming prices, $1 to $10. Each price goes to one player.
-- **🔨 Auction:** everyone gets the same money ($25, $50 or $100). One pick goes up at a time, and the highest bid takes it. No positions, duds or mysteries: you only get what you win, up to 5. If nobody bids, two people play rock paper scissors and the loser has to take it for free.
+- **🔨 Auction:** everyone gets the same money ($25, $50 or $100). One pick goes up at a time, and the highest bid takes it. No positions, duds or mysteries: you only get what you win, up to 5. If nobody bids, two people sometimes play rock paper scissors (at most twice an auction) and the loser takes it for free.
 - **🤫 Secret bids:** everyone bids in secret at each stop, and the top bid gets the best item.
 
 **Who picks the winner:** everyone votes, one player judges, or 🤖 Claude judges.
