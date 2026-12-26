@@ -35,7 +35,7 @@ def broke(pw):
     ps[0].wait_for_function("game().live.last", timeout=3500); r.live(); r.check(r.g()["live"]["s"] == 5, "auction stuck after someone went broke"); r.wait(400)
     r.check("Biggest buy" in ps[0].inner_text("#app"), "no deals line"); r.vote(); r.wait(400); r.check(r.g()["scoredRound"] == 1, "not scored"); r.close()
 def silent(pw):
-    r, ps = open_room(pw, "silent", 3); r.live(style="silent"); G = r.g(); r.check(all(w[2] == 0 for w in G["live"]["w"]), "charged for a pick nobody bid on"); r.close()
+    r, ps = open_room(pw, "silent", 3); r.live(style="silent"); G = r.g(); r.check(G["live"]["w"] == [], "someone was handed a player nobody bid on"); r.close()
 def lost_bid(pw):
     r, ps = open_room(pw, "lost-bid", 3); up(r); ps[1].evaluate("R.emit=()=>{}"); ps[1].evaluate("liveBid(12)"); r.wait(2300); r.check(all(high(p)[0] == 12 for p in ps), f"a bid was lost: {[high(p) for p in ps]}")
     ps[0].evaluate("R.emit=()=>{}"); ps[2].evaluate("liveBid(20)"); r.wait(1300); r.check(all(high(p)[0] == 20 for p in ps), f"the price didn't reach everyone: {[high(p) for p in ps]}"); r.close()
@@ -50,11 +50,13 @@ def refreshes(pw):
     for p in (ps[2], ps[0]): p.reload(); p.wait_for_function("state.screen==='online' && game() && game().live", timeout=9000)
     r.wait(700); r.check(r.live(), "auction stuck after refreshes"); r.close()
 def eleven(pw):
-    r, ps = open_room(pw, "eleven", 11, "pizza"); G = r.g(); r.check(len(G["live"]["q"]) == 55, f"{len(G['live']['q'])} picks for 11 players"); r.live(style="silent"); r.wait(500); r.shot(ps[3], "vote"); r.close()
+    r, ps = open_room(pw, "eleven", 11, "pizza"); G = r.g(); r.check(len(G["live"]["q"]) == 40, f"{len(G['live']['q'])} picks for 11 players"); r.live(style="silent"); r.wait(500); r.shot(ps[3], "vote"); r.close()
 def queue(pw):
-    r = Room("queue", pw); p = r.host(); bad = p.evaluate("""(()=>{const out=[];for(let n=2;n<=11;n++)for(let k=0;k<200;k++){const q=liveQueue(n,'x'+n+k),c=[0,0,0,0,0],top=[9,9,9,9,9],seen=new Set();let dbl=0;
-      q.forEach((x,i)=>{const [s,t]=x.split('.');c[s]++;if(t!=='m'){if(seen.has(x))out.push('dup '+n);seen.add(x);top[s]=Math.min(top[s],+t)}if(i&&q[i-1][0]===x[0])dbl++});
-      if(c.some(x=>x<n))out.push('short '+n+' '+c);if(top.some(t=>t>4))out.push('no star '+n+' '+top);if(dbl>2)out.push('repeat '+n+' '+dbl)}return [...new Set(out)].slice(0,8)})()"""); r.check(not bad, f"bad running order: {bad}"); r.close()
+    r = Room("queue", pw); p = r.host(); bad = p.evaluate("""(()=>{const out=[],keys=Object.keys(DECKS).filter(k=>/_(cur|ret|all)$/.test(k)).concat(['pizza']);
+      const real=new Set();for(const k of keys)if(k!=='pizza')DECKS[k].cats.forEach(c=>c.o.forEach((x,i)=>{[x,...(c.a[i]||[])].forEach(y=>{if(i>=8)real.add(y)})}));
+      for(const key of keys)for(let n=2;n<=11;n++)for(let k=0;k<20;k++){const d=jitter(DECKS[key],'t'+k+n),q=liveQueue(n,'x'+n+k,d),names=q.map(x=>{const [s,i]=x.split('.');if(+i>7)out.push('dud '+key);return d.cats[s].o[i]});
+      if(new Set(names).size!==names.length)out.push('same twice '+key);names.forEach(x=>{if(NOT_PLAYERS.has(x)||/mystery/i.test(x))out.push('not a player '+x)});if(q.length<Math.min(20,n*3))out.push('short '+key+' '+n+' '+q.length)}return [...new Set(out)].slice(0,8)})()"""); r.check(not bad, f"bad running order: {bad}")
+    r.check(p.evaluate("isRoster(DECKS.nfl_cur)&&!isRoster(DECKS.pizza)&&!isRoster(DECKS.nba_fran)"), "player decks not recognized"); r.close()
 ALL = [queue, race, realtime, passes, broke, silent, lost_bid, drops, host_goes, refreshes, eleven]
 if __name__ == "__main__":
     want = sys.argv[1:]; sys.exit(1 if run([t for t in ALL if not want or t.__name__ in want]) else 0)

@@ -101,11 +101,11 @@ class Room:
             self.hostp.evaluate("(()=>{const L=myPres.game.live;liveSave(Object.assign({},L,{ends:Date.now()-900}));hostLiveTick()})()"); self.wait(60)
         self.bug("live auction never finished"); return False
     def live_check(self):
-        """Everyone has 5 items, nobody overspent, nothing was sold twice, and every phone agrees."""
+        """Nobody has more than 5 items, nobody overspent, nothing was sold twice, and every phone agrees."""
         self.wait(700); G = self.g(); teams = [p.evaluate("JSON.stringify(liveAll(game()))") for p in self.pages if not p.is_closed()]
         self.check(len(set(teams)) == 1, "phones disagree about who won what")
         for id, t in json.loads(teams[0]).items():
-            self.check(len(t) == 5, f"a player finished the auction with {len(t)} items"); self.check(sum(x["bid"] for x in t) <= G["budget"], "a player spent more than they have")
+            self.check(len(t) <= 5, f"a player finished the auction with {len(t)} items"); self.check(all(3 <= x["t"] <= 10 and not x.get("m") for x in t), "a dud or mystery was sold"); self.check(sum(x["bid"] for x in t) <= G["budget"], "a player spent more than they have")
         lots = [w[0] for w in G["live"]["w"]]; self.check(len(lots) == len(set(lots)), "a lot was sold twice"); return True
     def show_done(self, skip=True, timeout=60000):
         for p in self.pages:
